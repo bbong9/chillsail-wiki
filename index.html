@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>闲帆 ChillSail · 多源节点整理与六端原生订阅中枢</title>
+  <meta name="description" content="把闲帆部署在 NAS 或服务器上，整理节点、测速分流，为六款客户端生成原生配置。支持 Docker Compose 单端口 4388、健康测速、大陆直连与 MITM 证书隔离。">
+  <link rel="icon" type="image/png" href="assets/chillsail-32.png">
+  <link rel="stylesheet" href="assets/wiki.css">
+  <script>
+    try {
+      const t = localStorage.getItem('chillsail-wiki-theme');
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    } catch {}
+  </script>
+  <script defer src="assets/search-index.js"></script>
+  <script defer src="assets/site.js"></script>
+</head>
+<body data-page="home">
+<a class="skip-link" href="#main">跳到正文</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html" aria-label="闲帆使用指南首页">
+      <img src="assets/chillsail-nav.png" alt="" width="32" height="32">
+      <strong>闲帆</strong>
+      <span>使用指南</span>
+    </a>
+    <nav class="top-nav" aria-label="主导航">
+      <a href="quickstart.html">快速部署</a>
+      <a href="clients.html">客户端订阅</a>
+      <button type="button" class="nav-guide-toggle" aria-controls="nav-drawer" aria-expanded="false">全部指南</button>
+    </nav>
+    <div class="header-tools">
+      <button type="button" class="search-open" aria-label="搜索指南"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg><span class="search-label">搜索</span><kbd>⌘K</kbd></button>
+      <button type="button" class="icon-button theme-toggle" aria-label="切换深浅色"><span aria-hidden="true">◐</span></button>
+      <button type="button" class="icon-button menu-toggle" aria-label="打开全部章节目录" aria-controls="nav-drawer" aria-expanded="false"><span aria-hidden="true">☰</span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <!-- 第一幕 · 首屏满幅海报 -->
+  <section class="hero-poster" aria-labelledby="hero-title">
+    <div class="hero-horizon-glint" aria-hidden="true"></div>
+
+    <!-- 三层海浪视差（远景等深线 / 中景矢量切面 / 前景宽白浪带） -->
+    <div class="hero-waves" aria-hidden="true">
+      <svg class="hero-wave-layer hero-wave-far" viewBox="0 0 1440 240" preserveAspectRatio="none">
+        <path d="M0 90 Q 240 54, 480 86 T 960 76 T 1440 88 L 1440 240 L 0 240 Z" fill="var(--hero-wave-far)"/>
+        <path d="M0 112 Q 260 80, 520 110 T 1040 96 T 1440 112" fill="none" stroke="var(--hero-horizon-glow)" stroke-width="1.4" stroke-opacity="0.45"/>
+      </svg>
+      <svg class="hero-wave-layer hero-wave-mid" viewBox="0 0 1440 200" preserveAspectRatio="none">
+        <path d="M0 78 L 190 52 L 410 86 L 690 48 L 940 84 L 1220 50 L 1440 78 L 1440 200 L 0 200 Z" fill="var(--hero-wave-mid)"/>
+      </svg>
+      <svg class="hero-wave-layer hero-wave-foam" viewBox="0 0 1440 140" preserveAspectRatio="none">
+        <path d="M0 54 C 220 26, 460 72, 740 42 C 1020 14, 1240 62, 1440 40 L 1440 140 L 0 140 Z" fill="var(--hero-wave-foam)" fill-opacity="0.24"/>
+        <path d="M0 68 C 260 44, 520 82, 820 56 C 1080 34, 1280 74, 1440 58" fill="none" stroke="var(--hero-wave-foam)" stroke-width="3.2" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <!-- 主角大帆剪影（官方青蓝帆 + 金黄帆 + 船底压住 ~70% 地平线 + 四股尾流） -->
+    <div class="hero-sail-anchor" aria-hidden="true">
+      <svg class="hero-sail-svg" viewBox="0 0 360 320" fill="none">
+        <defs>
+          <linearGradient id="sail-grad-blue" x1="88" y1="32" x2="206" y2="210" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#3ae8ff"/>
+            <stop offset="48%" stop-color="#0ea5e9"/>
+            <stop offset="100%" stop-color="#0358b3"/>
+          </linearGradient>
+          <linearGradient id="sail-grad-gold" x1="184" y1="44" x2="278" y2="212" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ffe066"/>
+            <stop offset="52%" stop-color="#f59e0b"/>
+            <stop offset="100%" stop-color="#d96b00"/>
+          </linearGradient>
+          <linearGradient id="sail-grad-hull" x1="64" y1="216" x2="302" y2="252" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#044792"/>
+            <stop offset="65%" stop-color="#0687d1"/>
+            <stop offset="100%" stop-color="#22e3ff"/>
+          </linearGradient>
+          <linearGradient id="sail-grad-wake" x1="180" y1="272" x2="180" y2="320" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#60eaff" stop-opacity="0.72"/>
+            <stop offset="100%" stop-color="#60eaff" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <g class="hero-wind-gust" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round">
+          <path d="M24 118 C 66 130, 102 124, 134 106"/>
+          <path d="M36 138 C 72 146, 102 142, 128 130" stroke-opacity="0.72"/>
+          <path d="M246 82 C 276 76, 304 82, 326 96" stroke-opacity="0.78"/>
+        </g>
+        <g class="hero-sail-rig">
+          <path class="hero-sail-main" d="M164 24 C 194 78, 206 142, 198 206 C 160 202, 118 206, 86 212 C 128 158, 152 96, 164 24 Z" fill="url(#sail-grad-blue)"/>
+          <path class="hero-sail-fore" d="M188 44 C 232 76, 266 134, 266 196 C 236 192, 204 198, 174 208 C 206 156, 212 96, 188 44 Z" fill="url(#sail-grad-gold)"/>
+          <path class="hero-sail-sheen" d="M164 24 C 180 80, 184 140, 174 204 L 146 206 C 158 144, 164 84, 164 24 Z" fill="#ffffff"/>
+          <path d="M68 232 L 302 204 L 260 246 C 196 250, 126 248, 82 246 Z" fill="url(#sail-grad-hull)"/>
+        </g>
+        <!-- 三道官方水线 -->
+        <g stroke="#38d8ff" stroke-linecap="round" fill="none">
+          <path d="M36 262 C 102 238, 202 272, 294 238" stroke-width="4.2"/>
+          <path d="M58 274 C 128 254, 212 284, 280 256" stroke-width="3.2" stroke-opacity="0.85"/>
+          <path d="M84 285 C 144 270, 204 292, 256 274" stroke-width="2.4" stroke-opacity="0.65"/>
+        </g>
+        <!-- 四股弧形泡沫尾流向后轻柔散开，消除与水线交叉的井字感 -->
+        <g class="hero-wake-streams" stroke="url(#sail-grad-wake)" stroke-width="1.7" stroke-linecap="round" fill="none">
+          <path d="M114 274 C 88 286, 56 298, 24 316" stroke-opacity="0.72"/>
+          <path d="M148 282 C 128 296, 102 308, 76 320" stroke-opacity="0.86"/>
+          <path d="M196 282 C 216 296, 242 308, 268 320" stroke-opacity="0.86"/>
+          <path d="M232 274 C 258 286, 290 298, 322 316" stroke-opacity="0.72"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="hero-stage-inner">
+      <div class="hero-copy">
+        <h1 id="hero-title">把所有订阅，<br>交给一面帆。</h1>
+        <p class="hero-lead">把闲帆部署在 NAS 或服务器上，整理节点、测速分流，为六款客户端生成原生配置。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#compose-preview">立即部署</a>
+          <a class="hero-sub-link" href="clients.html">查看客户端订阅<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+        </div>
+      </div>
+
+      <div class="promo-hero-stage" id="promo" aria-label="闲帆 40 秒产品宣传片">
+        <div class="promo-screen">
+          <video id="promo-video" playsinline preload="metadata" poster="assets/videos/chillsail-promo-v2.jpg" aria-label="闲帆 ChillSail 40 秒产品宣传片">
+            <source src="assets/videos/chillsail-promo-v2.mp4" type="video/mp4">
+          </video>
+          <button type="button" class="promo-play-overlay" id="promo-play-btn" aria-label="播放 40 秒看懂闲帆产品宣传片">
+            <span class="promo-play-circle" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>
+            </span>
+            <span class="promo-play-caption">40 秒看懂闲帆</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 第二幕 · 海面俯视转航图 -->
+  <section class="flow-stage" id="overview-flow" aria-labelledby="flow-title">
+    <div class="flow-stage-inner">
+      <h2 id="flow-title" class="flow-stage-title">多源汇聚，一路顺风送达。</h2>
+
+      <div class="sail-diagram" id="sail-diagram">
+        <canvas class="sail-canvas" id="sail-canvas" aria-hidden="true"></canvas>
+        <div class="sail-dom-layer">
+          <div class="sail-src-tag" data-src-idx="0">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <span>多机场 HTTPS 订阅</span>
+          </div>
+          <div class="sail-src-tag" data-src-idx="1">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg>
+            <span>自建节点与零散 YAML</span>
+          </div>
+          <div class="sail-src-tag" data-src-idx="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h14"/></svg>
+            <span>外部规则集与直连表</span>
+          </div>
+          <div class="sail-src-tag" data-src-idx="3">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            <span>外部模块与重写脚本</span>
+          </div>
+
+          <div class="sail-hub-badge" id="sail-hub-badge" aria-hidden="true">
+            <img src="assets/chillsail-nav.png" alt="" width="76" height="76">
+            <span class="sail-hub-label">闲帆</span>
+          </div>
+
+          <button type="button" class="sail-client-btn" data-client="surge" data-client-idx="0" aria-pressed="false">Surge</button>
+          <button type="button" class="sail-client-btn" data-client="stash" data-client-idx="1" aria-pressed="false">Stash</button>
+          <button type="button" class="sail-client-btn" data-client="loon" data-client-idx="2" aria-pressed="false">Loon</button>
+          <button type="button" class="sail-client-btn" data-client="qx" data-client-idx="3" aria-pressed="false">Quantumult X</button>
+          <button type="button" class="sail-client-btn" data-client="sr" data-client-idx="4" aria-pressed="false">Shadowrocket</button>
+          <button type="button" class="sail-client-btn" data-client="mihomo" data-client-idx="5" aria-pressed="false">Mihomo</button>
+        </div>
+      </div>
+
+      <div class="flow-meta-foot">
+        <p class="flow-summary">清洗去重、测速、编排策略，按六端原生格式分发。</p>
+        <p class="flow-compat">同时兼容 sing-box 原生配置</p>
+      </div>
+
+      <div class="flow-inspector" id="flow-inspector" role="region" aria-live="polite" aria-label="客户端原生配置详情">
+        <span id="flow-inspector-text">点击或键盘聚焦任意客户端名称，查看其原生配置格式特点与订阅文档入口。</span>
+        <a id="flow-inspector-link" class="text-link" href="clients.html#icons-and-clients" hidden>前往客户端订阅指南<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+        <button type="button" id="flow-inspector-reset" class="inspector-reset" hidden>复原 (Esc)</button>
+      </div>
+
+      <div class="flow-controls" aria-label="航图播放控制">
+        <button type="button" class="flow-ctrl-btn" id="flow-pause-btn" aria-pressed="false">暂停动画</button>
+        <button type="button" class="flow-ctrl-btn" id="flow-replay-btn">重播航线</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 第三幕 · 航图收束到真实产品 -->
+  <section class="workbench-section" id="product-workbench" aria-labelledby="workbench-title">
+    <div class="waterline-bridge" aria-hidden="true"><span></span></div>
+
+    <div class="wrap">
+      <div class="workbench-head">
+        <h2 id="workbench-title">从订阅源到可用配置</h2>
+        <p>浏览或点击左侧步骤，实时切换真实 0.4.72 工作台画面，对应操作区域同步标出；点击任意画框可放大查看。</p>
+      </div>
+
+      <div class="waterline-connector" aria-hidden="true">
+        <span class="wl-stem"></span>
+        <span class="wl-rail"></span>
+        <span class="wl-drop"></span>
+      </div>
+
+      <div class="workbench-grid">
+        <div class="workbench-rail" id="wb-rail" role="tablist" aria-label="工作台功能环节">
+          <article class="wb-step is-active" data-wb-idx="0" data-shot="assets/screenshots/02-overview.png" data-title="闲帆 ChillSail · 0.4.72 总览工作台" data-caption="一屏核对在线订阅源、节点分布与生效规则，标题旁可随时点按 v0.4.72 回看版本更新说明。" data-box="22.6,11.8,71.0,11.2" data-beam="22" data-href="quickstart.html" data-link-text="进入快速部署">
+            <button type="button" class="wb-step-btn" role="tab" aria-selected="true" aria-controls="wb-stage-panel">
+              <span>总览工作台</span>
+              <span class="wb-step-num">01</span>
+            </button>
+            <div class="wb-step-body">
+              <p>一屏核对在线订阅源、去重节点地区分布与生效规则总览，点击标题旁 <code>v0.4.72</code> 可随时回看更新说明。</p>
+              <a class="text-link wb-step-link" href="quickstart.html">快速部署与登录<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+            </div>
+          </article>
+
+          <article class="wb-step" data-wb-idx="1" data-shot="assets/screenshots/03-sources.png" data-title="订阅源管理与订阅组合" data-caption="按拖拽顺位合并多条订阅，支持全局更新周期（默认每周）、ECH/Hy2 节点兼容与设备订阅组合拆分。" data-box="22.6,16.8,71.0,17.0" data-beam="28" data-href="nodes.html#import-sources" data-link-text="查看节点来源">
+            <button type="button" class="wb-step-btn" role="tab" aria-selected="false" aria-controls="wb-stage-panel">
+              <span>来源与订阅组合</span>
+              <span class="wb-step-num">02</span>
+            </button>
+            <div class="wb-step-body">
+              <p>多机场订阅按顺位去重合并、异常自动保留旧缓存；支持全局更新周期与单条覆盖，按设备拆出独立订阅组合。</p>
+              <a class="text-link wb-step-link" href="nodes.html#import-sources">节点来源与组合<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+            </div>
+          </article>
+
+          <article class="wb-step" data-wb-idx="2" data-shot="assets/screenshots/05-nodes-health.png" data-title="节点清洗与多模健康测速" data-caption="自动剔除广告伪节点，支持真连接/HTTPS/TCP/ICMP 四模测速与固定 SHA-256 指纹校验。" data-box="30.2,6.0,63.5,6.4" data-beam="36" data-href="health.html#probe-methods" data-link-text="查看健康测速">
+            <button type="button" class="wb-step-btn" role="tab" aria-selected="false" aria-controls="wb-stage-panel">
+              <span>广告剔除与健康测速</span>
+              <span class="wb-step-num">03</span>
+            </button>
+            <div class="wb-step-body">
+              <p>自动剔除剩余/流量等广告伪节点，提供四模测速与独立 <code>sing-box-pin</code> 固定证书指纹校验，失效节点可批量排除。</p>
+              <a class="text-link wb-step-link" href="health.html#probe-methods">四模测速与排除<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+            </div>
+          </article>
+
+          <article class="wb-step" data-wb-idx="3" data-shot="assets/screenshots/08-rules-mainland.png" data-title="分流策略、行式编辑器与大陆直连" data-caption="重做后的行式分流编辑器支持多行链接粘贴，支持一键更新（48h 全局周期）、中国大陆直连与虚拟 IP「开启并重试」。" data-box="57.2,6.0,36.6,6.4" data-beam="45" data-href="rules.html#rules-and-sources" data-link-text="查看分流策略">
+            <button type="button" class="wb-step-btn" role="tab" aria-selected="false" aria-controls="wb-stage-panel">
+              <span>分流策略与大陆直连</span>
+              <span class="wb-step-num">04</span>
+            </button>
+            <div class="wb-step-body">
+              <p>Smart 智能优选与行式规则链接编辑器，一键安全补齐中国大陆直连并做腾讯域名抽查；支持一键更新与 Fake-IP 兼容。</p>
+              <a class="text-link wb-step-link" href="rules.html#rules-and-sources">分流规则与直连<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+            </div>
+          </article>
+
+          <article class="wb-step" data-wb-idx="4" data-shot="assets/screenshots/10-scripts.png" data-title="重写脚本预检、行式编辑与勾选锁定" data-caption="重做后的行式重写编辑器配合 hostname 预检与逐条勾选锁定（Selection），支持一键更新与 24h 全局周期。" data-box="22.6,12.4,71.0,6.8" data-beam="54" data-href="scripts.html#safety-lock" data-link-text="查看重写脚本">
+            <button type="button" class="wb-step-btn" role="tab" aria-selected="false" aria-controls="wb-stage-panel">
+              <span>重写脚本与安全锁定</span>
+              <span class="wb-step-num">05</span>
+            </button>
+            <div class="wb-step-body">
+              <p>行式管理本地四类重写与外部模块插件，预检主机名后逐条勾选锁定（Selection），一键更新不放行未审条目。</p>
+              <a class="text-link wb-step-link" href="scripts.html#safety-lock">重写脚本与锁定<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+            </div>
+          </article>
+
+          <article class="wb-step" data-wb-idx="5" data-shot="assets/screenshots/11-clients-collections.png" data-title="六端原生订阅与小火箭增强" data-caption="一处输出 Surge、Stash、Loon、QX、Shadowrocket 原生 .conf、Mihomo 与 sing-box，全面强化 TLS、ECH 与 Hy2 兼容。" data-box="22.6,14.2,71.0,17.0" data-beam="63" data-href="clients.html#icons-and-clients" data-link-text="查看客户端订阅">
+            <button type="button" class="wb-step-btn" role="tab" aria-selected="false" aria-controls="wb-stage-panel">
+              <span>客户端原生订阅</span>
+              <span class="wb-step-num">06</span>
+            </button>
+            <div class="wb-step-body">
+              <p>强化多客户端 TLS/ECH/Hy2 兼容与小火箭原生 <code>.conf</code>/节点订阅，支持二维码遮罩与托管图标库。</p>
+              <a class="text-link wb-step-link" href="clients.html#icons-and-clients">客户端订阅指南<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+            </div>
+          </article>
+
+          <article class="wb-step" data-wb-idx="6" data-shot="assets/screenshots/13-certificates.png" data-title="MITM 证书密钥隔离与设备绑定" data-caption="CA 私钥使用独立主密钥 AES-256-GCM 加密托管并按设备绑定，普通共享链接绝不含私钥，支持独立撤销。" data-box="30.0,35.2,40.0,27.0" data-beam="72" data-href="security.html#certificates" data-link-text="查看证书与安全">
+            <button type="button" class="wb-step-btn" role="tab" aria-selected="false" aria-controls="wb-stage-panel">
+              <span>证书隔离与外网审计</span>
+              <span class="wb-step-num">07</span>
+            </button>
+            <div class="wb-step-body">
+              <p>MITM 证书按设备加密绑定并支持随时撤销外网链接，普通分享配置不暴露私钥；配套外网反代校验与访问日志审计。</p>
+              <a class="text-link wb-step-link" href="security.html#certificates">证书隔离与审计<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+            </div>
+          </article>
+
+          <article class="wb-step" data-wb-idx="7" data-shot="assets/screenshots/17-history.png" data-title="基础配置、全局周期与 15 次历史回滚" data-caption="每次手动修改自动保留带时间戳快照（最多 15 次），支持一键回滚且不影响订阅源与证书。" data-box="27.8,37.8,44.4,28.0" data-beam="80" data-href="maintenance.html#history-restore" data-link-text="查看配置与回滚">
+            <button type="button" class="wb-step-btn" role="tab" aria-selected="false" aria-controls="wb-stage-panel">
+              <span>配置、维护与回滚</span>
+              <span class="wb-step-num">08</span>
+            </button>
+            <div class="wb-step-body">
+              <p>集中调整全局 DNS、IPv6、服务设置（Fake-IP 开关与全局更新周期），15 次手动历史快照随时回滚，升级不丢数据。</p>
+              <a class="text-link wb-step-link" href="maintenance.html#history-restore">配置与历史回滚<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+            </div>
+          </article>
+        </div>
+
+        <div class="workbench-stage" id="wb-stage-panel" role="tabpanel">
+          <figure class="shot-figure">
+            <div class="window-shot">
+              <div class="window-bar">
+                <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="window-title" id="wb-win-title">闲帆 ChillSail · 0.4.72 总览工作台</span>
+              </div>
+              <button type="button" class="window-trigger" id="wb-lightbox-btn" data-lightbox="assets/screenshots/02-overview.png" data-caption="一屏核对在线订阅源、节点分布与生效规则，标题旁可随时点按 v0.4.72 回看版本更新说明。" aria-label="放大查看当前工作台截图">
+                <div class="wb-stage-viewport" id="wb-swipe-area">
+                  <img class="wb-stage-img" id="wb-stage-img" src="assets/screenshots/02-overview.png" alt="闲帆工作台实机截图" width="1280" height="800" loading="eager" decoding="async">
+                  <div class="wb-reveal-beam" id="wb-reveal-beam" aria-hidden="true"></div>
+                  <div class="wb-focus-box is-visible" id="wb-focus-box" style="left:22.6%;top:11.8%;width:71.0%;height:11.2%;" aria-hidden="true"></div>
+                </div>
+                <span class="shot-zoom-pill" aria-hidden="true">放大</span>
+              </button>
+            </div>
+          </figure>
+
+          <div class="wb-mobile-bar" aria-label="切换截图">
+            <button type="button" class="wb-nav-btn" id="wb-prev-btn">← 上一项</button>
+            <span class="wb-mobile-counter" id="wb-mobile-counter">1 / 8</span>
+            <button type="button" class="wb-nav-btn" id="wb-next-btn">下一项 →</button>
+          </div>
+
+          <div class="wb-stage-caption">
+            <p id="wb-stage-caption">一屏核对在线订阅源、节点分布与生效规则，标题旁可随时点按 v0.4.72 回看版本更新说明。</p>
+            <a class="text-link" id="wb-stage-link" href="quickstart.html">进入快速部署<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 第四幕 · 安静的操作台（暖灰纸面 / 深墨夜景） -->
+  <section class="compose-console" id="compose-preview" aria-labelledby="compose-title">
+    <div class="wrap">
+      <div class="compose-head">
+        <h2 id="compose-title">部署到 NAS 或服务器</h2>
+        <p>单端口 <code>4388</code> 统一承担管理后台、内网订阅与反代入口，所有状态持久化到同级 <code>./data</code> 目录。点击左侧步骤可高亮对应 YAML 段落，复制或下载始终保留完整配置。</p>
+      </div>
+
+      <div class="compose-panel">
+        <aside class="compose-aside" aria-label="三步部署操作台">
+          <h3>三步启动</h3>
+          <ol class="compose-steps-nav" id="compose-steps-nav">
+            <li class="compose-step-item is-active" data-step-target="1">
+              <button type="button" class="compose-step-btn" aria-pressed="true">
+                <span>1. 准备可写数据目录 ./data</span>
+                <span>→</span>
+              </button>
+              <p class="compose-step-desc">容器内以 UID/GID <code>1000</code> 运行，首次安装先创建目录并赋权：</p>
+              <div class="aside-cmd"><code>sudo install -d -m 0700 -o 1000 -g 1000 ./data</code></div>
+            </li>
+
+            <li class="compose-step-item" data-step-target="2">
+              <button type="button" class="compose-step-btn" aria-pressed="false">
+                <span>2. 改写内网地址与初始密码</span>
+                <span>→</span>
+              </button>
+              <p class="compose-step-desc">将 <code>CHILLSAIL_URL</code> 的 IP 替换为 NAS 内网地址，保持单端口 <code>4388</code>；<code>ADMIN_PASSWORD</code> 设为 <code>""</code> 可随机生成 24 位密码，首次登录后请立即在「服务设置 → 修改登录密码」更换。</p>
+            </li>
+
+            <li class="compose-step-item" data-step-target="3">
+              <button type="button" class="compose-step-btn" aria-pressed="false">
+                <span>3. 拉起容器并核对日志</span>
+                <span>→</span>
+              </button>
+              <p class="compose-step-desc">保留 <code>read_only</code>、<code>cap_drop: [ALL]</code> 与 <code>no-new-privileges</code> 安全限制：</p>
+              <div class="aside-cmd"><code>docker compose -f compose.dockerhub.yaml up -d</code></div>
+              <div class="aside-cmd"><code>docker compose -f compose.dockerhub.yaml logs chillsail</code></div>
+            </li>
+          </ol>
+
+          <dl class="compose-facts">
+            <div><dt>服务与容器名</dt><dd>chillsail / ChillSail</dd></div>
+            <div><dt>统一监听端口</dt><dd>4388（单端口共用）</dd></div>
+            <div><dt>持久化目录</dt><dd>./data:/data</dd></div>
+            <div><dt>0.4.72 新增</dt><dd>多端 TLS/ECH 兼容 · 行式编辑器 · 小火箭订阅与版本回看</dd></div>
+          </dl>
+
+          <div class="compose-aside-foot">
+            <a class="btn btn-primary" href="quickstart.html">完整部署指南</a>
+            <a class="text-link" href="maintenance.html#legacy-upgrade">旧版迁移与回滚入口<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+          </div>
+        </aside>
+
+        <div class="code-block" id="home-compose-block" data-copy-msg="已复制完整配置内容，可直接保存为 compose.dockerhub.yaml。">
+          <div class="code-head">
+            <strong>compose.dockerhub.yaml</strong>
+            <div class="code-actions">
+              <a class="code-link" href="assets/compose.dockerhub.annotated.yaml" download="compose.dockerhub.yaml">下载 YAML</a>
+              <button type="button" class="code-copy">复制配置</button>
+            </div>
+          </div>
+          <span class="copy-status" role="status" aria-live="polite"></span>
+          <pre><code><span class="yaml-line" data-step="0"><span class="tok-comment"># 闲帆 ChillSail 0.4.72 · Docker Hub 官方精简模板（中文完整注释版）</span></span>
+<span class="yaml-line" data-step="0"><span class="tok-comment"># 快速启动：docker compose -f compose.dockerhub.yaml up -d</span></span>
+<span class="yaml-line" data-step="0"><span class="tok-comment"># 查看日志：docker compose -f compose.dockerhub.yaml logs chillsail</span></span>
+<span class="yaml-line" data-step="0"><span class="tok-comment"># 说明：精简模板不自动读取同目录 .env，常用参数直接写在下方；如需额外环境变量请对齐写入 environment 下。</span></span>
+<span class="yaml-line" data-step="0"></span>
+<span class="yaml-line" data-step="3"><span class="tok-key">services</span>:</span>
+<span class="yaml-line" data-step="3">  <span class="tok-comment"># 服务名 chillsail：同一 Docker 网络下配置反向代理时，上游地址填写 http://chillsail:4388</span></span>
+<span class="yaml-line" data-step="3">  <span class="tok-key">chillsail</span>:</span>
+<span class="yaml-line" data-step="3">    <span class="tok-comment"># Docker Hub 官方镜像（如需固定版本标签，可改为 chillne/chillsail:0.4.72）</span></span>
+<span class="yaml-line" data-step="3">    <span class="tok-key">image</span>: chillne/chillsail:latest</span>
+<span class="yaml-line" data-step="3">    <span class="tok-comment"># 固定容器名称为 ChillSail</span></span>
+<span class="yaml-line" data-step="3">    <span class="tok-key">container_name</span>: ChillSail</span>
+<span class="yaml-line" data-step="3">    <span class="tok-comment"># 重启策略：除非手动停止容器，否则宿主机重启或异常退出后自动重启</span></span>
+<span class="yaml-line" data-step="3">    <span class="tok-key">restart</span>: unless-stopped</span>
+<span class="yaml-line" data-step="2">    <span class="tok-key">ports</span>:</span>
+<span class="yaml-line" data-step="2">      <span class="tok-comment"># 单端口 4388 共用管理后台、内网订阅与 HTTPS 反代入口；切勿将 4388 HTTP 端口直接暴露公网</span></span>
+<span class="yaml-line" data-step="2">      <span class="tok-comment"># 如需限制只监听宿主机指定内网网卡，可改为 &quot;192.168.1.10:4388:4388&quot;</span></span>
+<span class="yaml-line" data-step="2">      - <span class="tok-str">&quot;4388:4388&quot;</span></span>
+<span class="yaml-line" data-step="2">    <span class="tok-key">environment</span>:</span>
+<span class="yaml-line" data-step="2">      <span class="tok-comment"># 把 IP 换成你的 NAS 内网地址（仅含协议、IP 与端口，不要带路径、末尾斜杠或账号密码）</span></span>
+<span class="yaml-line" data-step="2">      <span class="tok-comment"># 该地址也用于生成内网订阅链接；浏览器实际访问的 Host 与此不一致时，服务端会返回 HTTP 421 拒绝</span></span>
+<span class="yaml-line" data-step="2">      <span class="tok-key">CHILLSAIL_URL</span>: <span class="tok-str">&quot;http://192.168.1.10:4388&quot;</span></span>
+<span class="yaml-line" data-step="2">      <span class="tok-comment"># 首次登录密码：默认 &quot;123456&quot; 为公开初始密码，首次登录后请立即在「服务设置 → 修改登录密码」中更换</span></span>
+<span class="yaml-line" data-step="2">      <span class="tok-comment"># 改为 &quot;&quot; 可在首次启动时随机生成 24 位密码，并在容器日志中搜索「初始管理密码」查看</span></span>
+<span class="yaml-line" data-step="2">      <span class="tok-comment"># 改密后服务优先读取 /data/admin-password.json，后续再修改本环境变量不会覆盖已保存的密码</span></span>
+<span class="yaml-line" data-step="2">      <span class="tok-key">ADMIN_PASSWORD</span>: <span class="tok-str">&quot;123456&quot;</span></span>
+<span class="yaml-line" data-step="1">    <span class="tok-key">volumes</span>:</span>
+<span class="yaml-line" data-step="1">      <span class="tok-comment"># 将 YAML 同级目录下的 ./data 文件夹挂载到容器 /data，统一持久化 state.json、admin-password.json、certificates.enc/key、access.json、history/ 与 icons/</span></span>
+<span class="yaml-line" data-step="1">      <span class="tok-comment"># 容器内以 node 用户（UID 1000 / GID 1000）运行，Linux/NAS 首次安装请先确保目录可写：sudo install -d -m 0700 -o 1000 -g 1000 ./data</span></span>
+<span class="yaml-line" data-step="1">      <span class="tok-comment"># 注意：从旧版命名卷升级不会自动迁移到 ./data，请勿直接换用空目录覆盖旧部署</span></span>
+<span class="yaml-line" data-step="1">      - ./data:/data</span>
+<span class="yaml-line" data-step="0"></span>
+<span class="yaml-line" data-step="3">    <span class="tok-comment"># 安全限制，保持默认即可（请勿删除）</span></span>
+<span class="yaml-line" data-step="3">    <span class="tok-comment"># 根文件系统只读（仅 /data 可写），丢弃全部 Linux 内核能力，并禁止进程在运行期获取新特权</span></span>
+<span class="yaml-line" data-step="3">    <span class="tok-key">read_only</span>: true</span>
+<span class="yaml-line" data-step="3">    <span class="tok-key">cap_drop</span>: [ALL]</span>
+<span class="yaml-line" data-step="3">    <span class="tok-key">security_opt</span>:</span>
+<span class="yaml-line" data-step="3">      - no-new-privileges:true</span>
+</code></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 第五幕 · 专题目录与深海蓝收尾 -->
+  <section class="abyss-guide" id="guide" aria-labelledby="guide-title">
+    <div class="wrap abyss-layout">
+      <div class="abyss-intro">
+        <h2 id="guide-title">要查哪一步？</h2>
+        <p>八篇专题指南覆盖从初次安装到日常运维的全流程，也可以随时按关键词快速直达。</p>
+        <button type="button" class="abyss-search-btn" id="guide-search-btn">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg>
+          <span>搜索全部指南（⌘K）</span>
+        </button>
+      </div>
+
+      <div class="abyss-groups">
+        <div class="abyss-group">
+          <h3>首次搭建</h3>
+          <ul class="abyss-list">
+            <li>
+              <a class="abyss-item" href="quickstart.html">
+                <strong>快速部署</strong>
+                <span class="abyss-desc">Docker Compose、4388 端口与首次改密</span>
+                <span class="abyss-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+            <li>
+              <a class="abyss-item" href="nodes.html">
+                <strong>节点来源</strong>
+                <span class="abyss-desc">导入订阅、合并排序、去重重命名与链式代理</span>
+                <span class="abyss-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+            <li>
+              <a class="abyss-item" href="health.html">
+                <strong>健康测速</strong>
+                <span class="abyss-desc">四种测速模式、固定指纹校验、定时检测与排除</span>
+                <span class="abyss-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+            <li>
+              <a class="abyss-item" href="clients.html">
+                <strong>客户端订阅</strong>
+                <span class="abyss-desc">订阅组合、JS Operator、图标库与六端交付</span>
+                <span class="abyss-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <div class="abyss-group">
+          <h3>精细管理</h3>
+          <ul class="abyss-list">
+            <li>
+              <a class="abyss-item" href="rules.html">
+                <strong>分流策略</strong>
+                <span class="abyss-desc">策略组排序、规则集、大陆直连与匹配测试</span>
+                <span class="abyss-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+            <li>
+              <a class="abyss-item" href="scripts.html">
+                <strong>重写脚本</strong>
+                <span class="abyss-desc">本地规则、外部订阅预检与勾选锁定</span>
+                <span class="abyss-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+            <li>
+              <a class="abyss-item" href="security.html">
+                <strong>证书与安全</strong>
+                <span class="abyss-desc">MITM 证书隔离、外网反代与访问审计</span>
+                <span class="abyss-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+            <li>
+              <a class="abyss-item" href="maintenance.html">
+                <strong>配置与回滚</strong>
+                <span class="abyss-desc">基础网络、服务设置、15 次历史回滚与迁移</span>
+                <span class="abyss-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="brand" href="index.html">
+          <img src="assets/chillsail-nav.png" alt="" width="32" height="32">
+          <strong>闲帆 ChillSail</strong>
+        </a>
+        <p class="footer-tagline">NAS 私人多端订阅中枢</p>
+        <p class="footer-version">当前版本 0.4.72</p>
+      </div>
+      <div class="footer-col">
+        <h2>常用入口</h2>
+        <ul class="footer-links">
+          <li><a href="quickstart.html">快速部署</a></li>
+          <li><a href="nodes.html">节点与测速</a></li>
+          <li><a href="rules.html">分流与重写</a></li>
+          <li><a href="clients.html">客户端订阅</a></li>
+        </ul>
+      </div>
+      <div class="footer-col footer-friends">
+        <h2>相关项目</h2>
+        <ul class="footer-links">
+          <li><a href="https://bbong9.github.io/xiyue-wiki/" target="_blank" rel="noopener noreferrer"><strong>汐月</strong><span>多端自有曲库与有声书指南</span></a></li>
+          <li><a href="https://bbong9.github.io/LumaTrace/" target="_blank" rel="noopener noreferrer"><strong>汐痕</strong><span>跨端截图、标注、OCR 与录屏</span></a></li>
+          <li><a href="https://bbong9.github.io/cinechill-wiki/" target="_blank" rel="noopener noreferrer"><strong>CineChill</strong><span>家庭影音库自动化管理</span></a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>闲帆 ChillSail 使用指南</span>
+      <span>支持桌面、超宽屏与移动端浏览</span>
+    </div>
+  </div>
+</footer>
+
+<dialog class="drawer-dialog" id="nav-drawer" aria-label="全部章节目录">
+  <div class="dialog-head">
+    <strong>全部章节</strong>
+    <button type="button" class="dialog-close" data-close aria-label="关闭目录">×</button>
+  </div>
+  <nav class="drawer-body">
+    <section class="drawer-group">
+      <h3>入门部署</h3>
+      <a href="index.html">首页总览</a>
+      <a href="quickstart.html">快速部署</a>
+    </section>
+    <section class="drawer-group">
+      <h3>核心整理</h3>
+      <a href="nodes.html">节点来源</a>
+      <a href="health.html">健康测速</a>
+      <a href="rules.html">分流策略</a>
+      <a href="scripts.html">重写脚本</a>
+    </section>
+    <section class="drawer-group">
+      <h3>分发与运维</h3>
+      <a href="clients.html">客户端订阅</a>
+      <a href="security.html">证书与安全</a>
+      <a href="maintenance.html">配置与回滚</a>
+    </section>
+  </nav>
+</dialog>
+
+<dialog class="search-dialog" id="search-dialog" aria-label="搜索使用指南">
+  <div class="dialog-head">
+    <strong>站内搜索</strong>
+    <button type="button" class="dialog-close" data-close aria-label="关闭搜索">×</button>
+  </div>
+  <div class="search-bar">
+    <label class="sr-only" for="site-query">输入关键词搜索</label>
+    <input type="search" id="site-query" placeholder="搜 Compose、4388、小火箭、ECH、编辑器、版本回看、证书…" autocomplete="off">
+  </div>
+  <div id="search-results" class="search-results" aria-live="polite"></div>
+</dialog>
+
+<dialog class="lightbox-dialog" id="lightbox" aria-label="高清截图放大预览">
+  <div class="lightbox-top">
+    <button type="button" class="dialog-close" data-close aria-label="关闭大图">×</button>
+  </div>
+  <figure class="lightbox-figure">
+    <figcaption class="lightbox-caption"></figcaption>
+  </figure>
+</dialog>
+</body>
+</html>

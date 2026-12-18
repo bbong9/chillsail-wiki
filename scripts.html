@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>配置重写与脚本并安全刷新 | 闲帆 ChillSail 使用指南</title>
+  <meta name="description" content="编写本地 HTTP 重写规则或引入外部模块与插件，借助预检机制、勾选锁定与缓存回退确保上游更新可控。">
+  <link rel="icon" type="image/png" href="assets/chillsail-32.png">
+  <link rel="stylesheet" href="assets/wiki.css">
+  <script>
+    try {
+      const t = localStorage.getItem('chillsail-wiki-theme');
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    } catch {}
+  </script>
+  <script defer src="assets/search-index.js"></script>
+  <script defer src="assets/site.js"></script>
+</head>
+<body data-page="doc">
+<a class="skip-link" href="#main">跳到正文</a>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html" aria-label="闲帆使用指南首页">
+      <img src="assets/chillsail-nav.png" alt="" width="32" height="32">
+      <strong>闲帆</strong>
+      <span>使用指南</span>
+    </a>
+    <nav class="top-nav" aria-label="主导航">
+      <a href="quickstart.html">快速部署</a>
+      <a href="clients.html">客户端订阅</a>
+      <button type="button" class="nav-guide-toggle is-active" aria-controls="nav-drawer" aria-expanded="false">全部指南</button>
+    </nav>
+    <div class="header-tools">
+      <button type="button" class="search-open" aria-label="搜索指南"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg><span class="search-label">搜索</span><kbd>⌘K</kbd></button>
+      <button type="button" class="icon-button theme-toggle" aria-label="切换深浅色"><span aria-hidden="true">◐</span></button>
+      <button type="button" class="icon-button menu-toggle" aria-label="打开全部章节目录" aria-controls="nav-drawer" aria-expanded="false"><span aria-hidden="true">☰</span></button>
+    </div>
+  </div>
+</header>
+<main id="main" class="doc-layout">
+  <aside class="doc-sidebar" aria-label="章节导航">
+    <section class="nav-group">
+        <h2>入门部署</h2>
+        <a href="index.html">首页总览</a>
+        <a href="quickstart.html">快速部署</a>
+      </section>
+      <section class="nav-group">
+        <h2>核心整理</h2>
+        <a href="nodes.html">节点来源</a>
+        <a href="health.html">健康测速</a>
+        <a href="rules.html">分流策略</a>
+        <a href="scripts.html" aria-current="page">重写脚本</a>
+      </section>
+      <section class="nav-group">
+        <h2>分发与运维</h2>
+        <a href="clients.html">客户端订阅</a>
+        <a href="security.html">证书与安全</a>
+        <a href="maintenance.html">配置与回滚</a>
+      </section>
+  </aside>
+  <article class="doc-main">
+    <header class="doc-heading">
+      <h1>配置重写与脚本并安全刷新</h1>
+      <p class="doc-lead">编写本地 HTTP 重写规则或引入外部模块与插件，借助预检机制、勾选锁定与缓存回退确保上游更新可控。</p>
+    </header>
+    <details class="mobile-toc">
+      <summary>本页目录 <span aria-hidden="true">+</span></summary>
+      <nav><a href="#local-and-feed">本地重写与外部订阅</a><a href="#safety-lock">安全预检与锁定</a></nav>
+    </details>
+    
+    <section class="doc-section reveal-group" id="local-and-feed">
+      <h2 data-beat="2">本地重写与外部订阅</h2>
+      <p data-beat="3">进入 <strong>重写脚本</strong> 页面，点击 <strong>新建规则</strong> 可以直接添加单条本地 HTTP 重写，也可以点击 <strong>添加订阅</strong> 粘贴外部模块、插件或重写集合的 HTTPS 地址。列表会直接展示规则类型、匹配表达式、适用客户端标签及解析出的重写与定时任务数量。</p>
+      <figure class="shot-figure" data-beat="4">
+  <div class="window-shot">
+    <div class="window-bar">
+      <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="window-title">重写脚本管理</span>
+    </div>
+    <button type="button" class="window-trigger" data-lightbox="assets/screenshots/10-scripts.png" data-caption="直观呈现各客户端对重写脚本的支持情况与本地/外部条目详情。" aria-label="放大查看：直观呈现各客户端对重写脚本的支持情况与本地/外部条目详情。">
+      <img src="assets/screenshots/10-scripts.png" alt="重写脚本页面展示各客户端支持状态以及本地规则与外部订阅列表" width="1280" height="800" loading="lazy" decoding="async">
+      <span class="shot-zoom-pill" aria-hidden="true">放大</span>
+    </button>
+  </div>
+  <figcaption>直观呈现各客户端对重写脚本的支持情况与本地/外部条目详情。</figcaption>
+</figure>
+      <ul data-beat="3">
+        <li><strong>四类本地重写动作</strong>：请求脚本（<code>request</code>）、响应脚本（<code>response</code>）、302/307 重定向（<code>redirect</code>）以及拒绝请求（<code>reject</code>）。</li>
+        <li><strong>行式重写订阅编辑器（0.4.71+）</strong>：重做后的「添加订阅」与编辑界面采用行式链接输入，支持单行粘贴多行 HTTPS 订阅链接或 QX 清单并一键解析、按行增删来源，同时保持单条更新周期覆盖与自定义名称设置。</li>
+        <li><strong>一键更新、默认周期与虚拟 IP 重试</strong>：在「重写脚本」点击 <strong>一键更新</strong>，仅刷新本页已启用的外部重写订阅（包含设为「仅手动」的项目，停用项与本地规则保持不变）。脚本与插件默认「跟随全局」（每 <strong>24 小时</strong>更新，QX 重写与任务、Loon 插件、Surge/小火箭模块及 Stash 覆写共用该类别周期），并支持单条覆盖。遇透明代理虚拟 IP 拦截时，可直接点击 <strong>开启并重试</strong> 启用「Fake-IP 兼容」并再次拉取。</li>
+        <li><strong>客户端差异自动处理</strong>：对于不支持 HTTP 重写的 Mihomo 与 sing-box，闲帆会自动将外部重写订阅中包含的路由规则提取为高优先级分流规则；其余五款支持重写的客户端（Surge、Stash、Loon、Quantumult X、Shadowrocket）可按需勾选适用范围或覆盖脚本地址。</li>
+      </ul>
+    </section>
+
+    <section class="doc-section reveal-group" id="safety-lock">
+      <h2 data-beat="2">安全预检与锁定</h2>
+      <div class="callout" data-beat="3">
+        <strong>为什么导入外部重写时要先做预检？</strong>
+        <p data-beat="3">添加或编辑外部重写订阅时，服务端会先拉取并解析其中的 <code>hostname</code> 解密列表、脚本链接与定时任务（<code>task</code>），过滤二进制异常响应并校验主机名数量上限（常规上限 300 个，扩展模式上限 1,000 个），避免过大的解密名单拖慢客户端。</p>
+      </div>
+      <ul data-beat="3">
+        <li><strong>勾选锁定（Selection）</strong>：你可以逐条审查并只勾选需要的重写规则与定时任务。一旦开启精简勾选，后续无论是定时刷新还是手动更新该订阅，闲帆都会严格锁定只输出你已勾选审查的条目，上游新增的未勾选条目不会擅自启用。</li>
+        <li><strong>拉取异常自动回退</strong>：当远程模块源超时或解析异常时，列表会标记具体错误信息，同时沿用上一次缓存成功的有效内容，保证客户端拉取不断链。</li>
+      </ul>
+    </section>
+    <nav class="doc-pagination" aria-label="章节翻页">
+      <a class="pager-link" href="rules.html"><span>← 上一章</span><strong>分流策略</strong></a>
+      <a class="pager-link is-next" href="clients.html"><span>下一章 →</span><strong>客户端订阅</strong></a>
+    </nav>
+  </article>
+  <aside class="toc" aria-label="本页目录">
+    <h2>本页目录</h2>
+    <a href="#local-and-feed" class="is-active">本地重写与外部订阅</a><a href="#safety-lock">安全预检与锁定</a>
+  </aside>
+</main>
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="brand" href="index.html">
+          <img src="assets/chillsail-nav.png" alt="" width="32" height="32">
+          <strong>闲帆 ChillSail</strong>
+        </a>
+        <p class="footer-tagline">NAS 私人多端订阅中枢</p>
+        <p class="footer-version">当前版本 0.4.72</p>
+      </div>
+      <div class="footer-col">
+        <h2>常用入口</h2>
+        <ul class="footer-links"><li><a href="quickstart.html">快速部署</a></li><li><a href="nodes.html">节点与测速</a></li><li><a href="rules.html">分流与重写</a></li><li><a href="clients.html">客户端订阅</a></li></ul>
+      </div>
+      <div class="footer-col footer-friends">
+        <h2>相关项目</h2>
+        <ul class="footer-links"><li><a href="https://bbong9.github.io/xiyue-wiki/" target="_blank" rel="noopener noreferrer"><strong>汐月</strong><span>多端自有曲库与有声书指南</span></a></li><li><a href="https://bbong9.github.io/LumaTrace/" target="_blank" rel="noopener noreferrer"><strong>汐痕</strong><span>跨端截图、标注、OCR 与录屏</span></a></li><li><a href="https://bbong9.github.io/cinechill-wiki/" target="_blank" rel="noopener noreferrer"><strong>CineChill</strong><span>家庭影音库自动化管理</span></a></li></ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>闲帆 ChillSail 使用指南</span>
+      <span>支持桌面、超宽屏与移动端浏览</span>
+    </div>
+  </div>
+</footer>
+<dialog class="drawer-dialog" id="nav-drawer" aria-label="全部章节目录">
+  <div class="dialog-head">
+    <strong>全部章节</strong>
+    <button type="button" class="dialog-close" data-close aria-label="关闭目录">×</button>
+  </div>
+  <nav class="drawer-body">
+    <section class="drawer-group">
+      <h3>入门部署</h3>
+      <a href="index.html">首页总览</a>
+      <a href="quickstart.html">快速部署</a>
+    </section>
+    <section class="drawer-group">
+      <h3>核心整理</h3>
+      <a href="nodes.html">节点来源</a>
+      <a href="health.html">健康测速</a>
+      <a href="rules.html">分流策略</a>
+      <a href="scripts.html">重写脚本</a>
+    </section>
+    <section class="drawer-group">
+      <h3>分发与运维</h3>
+      <a href="clients.html">客户端订阅</a>
+      <a href="security.html">证书与安全</a>
+      <a href="maintenance.html">配置与回滚</a>
+    </section>
+  </nav>
+</dialog>
+<dialog class="search-dialog" id="search-dialog" aria-label="搜索使用指南">
+  <div class="dialog-head">
+    <strong>站内搜索</strong>
+    <button type="button" class="dialog-close" data-close aria-label="关闭搜索">×</button>
+  </div>
+  <div class="search-bar">
+    <label class="sr-only" for="site-query">输入关键词搜索</label>
+    <input type="search" id="site-query" placeholder="搜 Compose、4388、节点测速、大陆直连、证书、Mihomo、Fake-IP…" autocomplete="off">
+  </div>
+  <div id="search-results" class="search-results" aria-live="polite"></div>
+</dialog>
+<dialog class="lightbox-dialog" id="lightbox" aria-label="高清截图放大预览">
+  <div class="lightbox-top">
+    <button type="button" class="dialog-close" data-close aria-label="关闭大图">×</button>
+  </div>
+  <figure class="lightbox-figure">
+    <figcaption class="lightbox-caption"></figcaption>
+  </figure>
+</dialog>
+</body>
+</html>

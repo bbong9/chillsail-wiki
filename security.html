@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>配置 MITM 证书、外网发布与访问审计 | 闲帆 ChillSail 使用指南</title>
+  <meta name="description" content="使用独立密钥加密托管 MITM CA 证书并按设备分配专属链接，配合可信反向代理安全开放外网订阅拉取与访问日志审计。">
+  <link rel="icon" type="image/png" href="assets/chillsail-32.png">
+  <link rel="stylesheet" href="assets/wiki.css">
+  <script>
+    try {
+      const t = localStorage.getItem('chillsail-wiki-theme');
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    } catch {}
+  </script>
+  <script defer src="assets/search-index.js"></script>
+  <script defer src="assets/site.js"></script>
+</head>
+<body data-page="doc">
+<a class="skip-link" href="#main">跳到正文</a>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html" aria-label="闲帆使用指南首页">
+      <img src="assets/chillsail-nav.png" alt="" width="32" height="32">
+      <strong>闲帆</strong>
+      <span>使用指南</span>
+    </a>
+    <nav class="top-nav" aria-label="主导航">
+      <a href="quickstart.html">快速部署</a>
+      <a href="clients.html">客户端订阅</a>
+      <button type="button" class="nav-guide-toggle is-active" aria-controls="nav-drawer" aria-expanded="false">全部指南</button>
+    </nav>
+    <div class="header-tools">
+      <button type="button" class="search-open" aria-label="搜索指南"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg><span class="search-label">搜索</span><kbd>⌘K</kbd></button>
+      <button type="button" class="icon-button theme-toggle" aria-label="切换深浅色"><span aria-hidden="true">◐</span></button>
+      <button type="button" class="icon-button menu-toggle" aria-label="打开全部章节目录" aria-controls="nav-drawer" aria-expanded="false"><span aria-hidden="true">☰</span></button>
+    </div>
+  </div>
+</header>
+<main id="main" class="doc-layout">
+  <aside class="doc-sidebar" aria-label="章节导航">
+    <section class="nav-group">
+        <h2>入门部署</h2>
+        <a href="index.html">首页总览</a>
+        <a href="quickstart.html">快速部署</a>
+      </section>
+      <section class="nav-group">
+        <h2>核心整理</h2>
+        <a href="nodes.html">节点来源</a>
+        <a href="health.html">健康测速</a>
+        <a href="rules.html">分流策略</a>
+        <a href="scripts.html">重写脚本</a>
+      </section>
+      <section class="nav-group">
+        <h2>分发与运维</h2>
+        <a href="clients.html">客户端订阅</a>
+        <a href="security.html" aria-current="page">证书与安全</a>
+        <a href="maintenance.html">配置与回滚</a>
+      </section>
+  </aside>
+  <article class="doc-main">
+    <header class="doc-heading">
+      <h1>配置 MITM 证书、外网发布与访问审计</h1>
+      <p class="doc-lead">使用独立密钥加密托管 MITM CA 证书并按设备分配专属链接，配合可信反向代理安全开放外网订阅拉取与访问日志审计。</p>
+    </header>
+    <details class="mobile-toc">
+      <summary>本页目录 <span aria-hidden="true">+</span></summary>
+      <nav><a href="#certificates">MITM 证书与设备绑定</a><a href="#publishing-and-log">外网发布与访问审计</a><a href="#legacy-proxy-note">旧版反代兼容说明</a></nav>
+    </details>
+    
+    <section class="doc-section reveal-group" id="certificates">
+      <h2 data-beat="2">MITM 证书与设备绑定</h2>
+      <p data-beat="3">如果需要在指定手机或电脑上通过订阅自动下发 MITM 解密证书，同时避免把 CA 私钥暴露给普通共享链接，可进入 <strong>客户端 → 证书管理</strong>，选择目标客户端与订阅组合，粘贴 P12（Base64）与导出密码完成绑定。绑定列表中会显示证书到期日与 SHA-256 指纹摘要，Shadowrocket 与 Stash 可下载本地证书模块，Surge、Loon 与 Quantumult X 会生成独立的签名证书链接。</p>
+      <figure class="shot-figure" data-beat="4">
+  <div class="window-shot">
+    <div class="window-bar">
+      <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="window-title">MITM 证书管理</span>
+    </div>
+    <button type="button" class="window-trigger" data-lightbox="assets/screenshots/13-certificates.png" data-caption="每条设备绑定均独立保管，支持随时单独下载 CA 证书、撤销外网证书链接或删除绑定。" aria-label="放大查看：每条设备绑定均独立保管，支持随时单独下载 CA 证书、撤销外网证书链接或删除绑定。">
+      <img src="assets/screenshots/13-certificates.png" alt="证书管理弹窗按设备与组合隔离保存加密证书，支持单独下载或撤销链接" width="1280" height="800" loading="lazy" decoding="async">
+      <span class="shot-zoom-pill" aria-hidden="true">放大</span>
+    </button>
+  </div>
+  <figcaption>每条设备绑定均独立保管，支持随时单独下载 CA 证书、撤销外网证书链接或删除绑定。</figcaption>
+</figure>
+      <div class="callout is-warn" data-beat="3">
+        <strong>私钥隔离边界</strong>
+        <p data-beat="3">普通共享订阅链接绝不包含 CA 私钥；证书库文件 <code>/data/certificates.enc</code> 独立使用 <code>CHILLSAIL_CERTIFICATE_KEY</code> 进行 AES-256-GCM 加密保存，不随普通配置导出或变更历史快照传播。如发现专属证书链接泄露，点击「撤销外网链接」即可立刻作废。</p>
+      </div>
+    </section>
+
+    <section class="doc-section reveal-group" id="publishing-and-log">
+      <h2 data-beat="2">外网发布与访问审计</h2>
+      <figure class="shot-figure" data-beat="4">
+  <div class="window-shot">
+    <div class="window-bar">
+      <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="window-title">访问记录审计</span>
+    </div>
+    <button type="button" class="window-trigger" data-lightbox="assets/screenshots/14-access-log.png" data-caption="在「客户端 → 访问记录」可按关键词过滤每次拉取记录，核查来源 IP 与 HTTP 状态码，或一键清空日志。" aria-label="放大查看：在「客户端 → 访问记录」可按关键词过滤每次拉取记录，核查来源 IP 与 HTTP 状态码，或一键清空日志。">
+      <img src="assets/screenshots/14-access-log.png" alt="访问记录弹窗展示订阅拉取的客户端、资源类型、设备名称、来源网络、IP 与状态码" width="1280" height="800" loading="lazy" decoding="async">
+      <span class="shot-zoom-pill" aria-hidden="true">放大</span>
+    </button>
+  </div>
+  <figcaption>在「客户端 → 访问记录」可按关键词过滤每次拉取记录，核查来源 IP 与 HTTP 状态码，或一键清空日志。</figcaption>
+</figure>
+      <ul data-beat="3">
+        <li><strong>开启外网前必须改密</strong>：只有先设置了非默认登录密码，才能在 <strong>服务设置 → 外网访问地址</strong> 启用外网开关并填写 HTTPS 域名（如 <code>https://sub.example.com</code>）。</li>
+        <li><strong>反向代理配置要点</strong>：同 Docker 网络反代填上游 <code>http://chillsail:4388</code>（同机反代填 <code>http://127.0.0.1:4388</code>），务必透传原始 <code>Host</code> 与端口，并将 <code>X-Forwarded-Proto</code> 设为 <code>https</code>。建议在「可信反向代理与真实 IP」填入反代内网 IP 或 CIDR。</li>
+        <li><strong>请求头校验</strong>：接口与外网自检使用 <code>X-ChillSail</code> 与 <code>X-ChillSail-Check</code> 防跨站伪造。</li>
+        <li><strong>变更外网域名的后果</strong>：修改外网地址或关闭外网访问开关，会使所有已分发的旧外网链接（含证书专属链接）立即失效。</li>
+        <li><strong>Fake-IP 兼容开关与安全边界（0.4.68+）</strong>：在「服务设置」合并网络开关区可直接开关「Fake-IP 兼容」（默认关闭，保存即生效；导入遇虚拟 IP 时可点「开启并重试」无需修改 Compose 或重启，环境变量 <code>CHILLSAIL_FAKE_IP</code> 仅作初始值，以管理页保存为准）。兼容模式仅额外放行使用 HTTPS 标准端口且 DNS 解析全部落在 <code>198.18.0.0/15</code> 的域名，仍校验 HTTPS 证书，继续拒绝直接填写虚拟 IP、内网地址及混合解析结果，且不改变客户端 DNS、节点测速与外网检测。</li>
+      </ul>
+    </section>
+
+    <section class="doc-section reveal-group" id="legacy-proxy-note">
+      <h2 data-beat="2">旧版反代兼容说明</h2>
+      <p data-beat="3">仅在从早期的双端口版本或 LanBridge 旧部署平滑升级时需参考以下兼容说明；新安装按前文默认步骤配置即可：</p>
+      <ul data-beat="3">
+        <li>若原有反向代理指向旧版 <code>4386</code> 端口，升级后建议统一调整为 <code>4388</code>（同网写 <code>http://chillsail:4388</code>）。</li>
+        <li>服务端向后兼容旧版外网自检请求头 <code>X-LanBridge-Check</code> 与旧证书密钥变量 <code>LANBRIDGE_CERTIFICATE_KEY</code>（在 <code>CHILLSAIL_CERTIFICATE_KEY</code> 未设置时自动回退读取）。</li>
+      </ul>
+    </section>
+    <nav class="doc-pagination" aria-label="章节翻页">
+      <a class="pager-link" href="clients.html"><span>← 上一章</span><strong>客户端订阅</strong></a>
+      <a class="pager-link is-next" href="maintenance.html"><span>下一章 →</span><strong>配置与回滚</strong></a>
+    </nav>
+  </article>
+  <aside class="toc" aria-label="本页目录">
+    <h2>本页目录</h2>
+    <a href="#certificates" class="is-active">MITM 证书与设备绑定</a><a href="#publishing-and-log">外网发布与访问审计</a><a href="#legacy-proxy-note">旧版反代兼容说明</a>
+  </aside>
+</main>
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="brand" href="index.html">
+          <img src="assets/chillsail-nav.png" alt="" width="32" height="32">
+          <strong>闲帆 ChillSail</strong>
+        </a>
+        <p class="footer-tagline">NAS 私人多端订阅中枢</p>
+        <p class="footer-version">当前版本 0.4.72</p>
+      </div>
+      <div class="footer-col">
+        <h2>常用入口</h2>
+        <ul class="footer-links"><li><a href="quickstart.html">快速部署</a></li><li><a href="nodes.html">节点与测速</a></li><li><a href="rules.html">分流与重写</a></li><li><a href="clients.html">客户端订阅</a></li></ul>
+      </div>
+      <div class="footer-col footer-friends">
+        <h2>相关项目</h2>
+        <ul class="footer-links"><li><a href="https://bbong9.github.io/xiyue-wiki/" target="_blank" rel="noopener noreferrer"><strong>汐月</strong><span>多端自有曲库与有声书指南</span></a></li><li><a href="https://bbong9.github.io/LumaTrace/" target="_blank" rel="noopener noreferrer"><strong>汐痕</strong><span>跨端截图、标注、OCR 与录屏</span></a></li><li><a href="https://bbong9.github.io/cinechill-wiki/" target="_blank" rel="noopener noreferrer"><strong>CineChill</strong><span>家庭影音库自动化管理</span></a></li></ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>闲帆 ChillSail 使用指南</span>
+      <span>支持桌面、超宽屏与移动端浏览</span>
+    </div>
+  </div>
+</footer>
+<dialog class="drawer-dialog" id="nav-drawer" aria-label="全部章节目录">
+  <div class="dialog-head">
+    <strong>全部章节</strong>
+    <button type="button" class="dialog-close" data-close aria-label="关闭目录">×</button>
+  </div>
+  <nav class="drawer-body">
+    <section class="drawer-group">
+      <h3>入门部署</h3>
+      <a href="index.html">首页总览</a>
+      <a href="quickstart.html">快速部署</a>
+    </section>
+    <section class="drawer-group">
+      <h3>核心整理</h3>
+      <a href="nodes.html">节点来源</a>
+      <a href="health.html">健康测速</a>
+      <a href="rules.html">分流策略</a>
+      <a href="scripts.html">重写脚本</a>
+    </section>
+    <section class="drawer-group">
+      <h3>分发与运维</h3>
+      <a href="clients.html">客户端订阅</a>
+      <a href="security.html">证书与安全</a>
+      <a href="maintenance.html">配置与回滚</a>
+    </section>
+  </nav>
+</dialog>
+<dialog class="search-dialog" id="search-dialog" aria-label="搜索使用指南">
+  <div class="dialog-head">
+    <strong>站内搜索</strong>
+    <button type="button" class="dialog-close" data-close aria-label="关闭搜索">×</button>
+  </div>
+  <div class="search-bar">
+    <label class="sr-only" for="site-query">输入关键词搜索</label>
+    <input type="search" id="site-query" placeholder="搜 Compose、4388、节点测速、大陆直连、证书、Mihomo、Fake-IP…" autocomplete="off">
+  </div>
+  <div id="search-results" class="search-results" aria-live="polite"></div>
+</dialog>
+<dialog class="lightbox-dialog" id="lightbox" aria-label="高清截图放大预览">
+  <div class="lightbox-top">
+    <button type="button" class="dialog-close" data-close aria-label="关闭大图">×</button>
+  </div>
+  <figure class="lightbox-figure">
+    <figcaption class="lightbox-caption"></figcaption>
+  </figure>
+</dialog>
+</body>
+</html>

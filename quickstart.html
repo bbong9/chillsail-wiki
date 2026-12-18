@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>快速上手与 Docker Compose 部署 | 闲帆 ChillSail 使用指南</title>
+  <meta name="description" content="使用 Docker Hub 精简模板（chillsail 服务、单端口 4388、./data 持久化目录），完成权限准备、容器启动、首次登录与修改密码。">
+  <link rel="icon" type="image/png" href="assets/chillsail-32.png">
+  <link rel="stylesheet" href="assets/wiki.css">
+  <script>
+    try {
+      const t = localStorage.getItem('chillsail-wiki-theme');
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    } catch {}
+  </script>
+  <script defer src="assets/search-index.js"></script>
+  <script defer src="assets/site.js"></script>
+</head>
+<body data-page="doc">
+<a class="skip-link" href="#main">跳到正文</a>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html" aria-label="闲帆使用指南首页">
+      <img src="assets/chillsail-nav.png" alt="" width="32" height="32">
+      <strong>闲帆</strong>
+      <span>使用指南</span>
+    </a>
+    <nav class="top-nav" aria-label="主导航">
+      <a href="quickstart.html" aria-current="page">快速部署</a>
+      <a href="clients.html">客户端订阅</a>
+      <button type="button" class="nav-guide-toggle" aria-controls="nav-drawer" aria-expanded="false">全部指南</button>
+    </nav>
+    <div class="header-tools">
+      <button type="button" class="search-open" aria-label="搜索指南"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg><span class="search-label">搜索</span><kbd>⌘K</kbd></button>
+      <button type="button" class="icon-button theme-toggle" aria-label="切换深浅色"><span aria-hidden="true">◐</span></button>
+      <button type="button" class="icon-button menu-toggle" aria-label="打开全部章节目录" aria-controls="nav-drawer" aria-expanded="false"><span aria-hidden="true">☰</span></button>
+    </div>
+  </div>
+</header>
+<main id="main" class="doc-layout">
+  <aside class="doc-sidebar" aria-label="章节导航">
+    <section class="nav-group">
+        <h2>入门部署</h2>
+        <a href="index.html">首页总览</a>
+        <a href="quickstart.html" aria-current="page">快速部署</a>
+      </section>
+      <section class="nav-group">
+        <h2>核心整理</h2>
+        <a href="nodes.html">节点来源</a>
+        <a href="health.html">健康测速</a>
+        <a href="rules.html">分流策略</a>
+        <a href="scripts.html">重写脚本</a>
+      </section>
+      <section class="nav-group">
+        <h2>分发与运维</h2>
+        <a href="clients.html">客户端订阅</a>
+        <a href="security.html">证书与安全</a>
+        <a href="maintenance.html">配置与回滚</a>
+      </section>
+  </aside>
+  <article class="doc-main">
+    <header class="doc-heading">
+      <h1>快速上手与 Docker Compose 部署</h1>
+      <p class="doc-lead">使用 Docker Hub 精简模板（chillsail 服务、单端口 4388、./data 持久化目录），完成权限准备、容器启动、首次登录与修改密码。</p>
+    </header>
+    <details class="mobile-toc">
+      <summary>本页目录 <span aria-hidden="true">+</span></summary>
+      <nav><a href="#install-steps">新安装与目录权限</a><a href="#compose-file">Compose 与环境变量</a><a href="#data-vs-legacy-volumes">./data 与旧命名卷</a><a href="#first-login">首次登录与手机访问</a></nav>
+    </details>
+    
+    <section class="doc-section reveal-group" id="install-steps">
+      <h2 data-beat="2">新安装与目录权限</h2>
+      <p data-beat="3">在飞牛、群晖、威联通 NAS 或 Linux 主机全新部署闲帆时，按下面三步准备目录并拉起容器：</p>
+      <ol data-beat="3">
+        <li><strong>创建 UID 1000 可写的数据目录</strong>：容器内以 <code>node</code> 用户（UID 1000 / GID 1000）运行，首次安装请在项目目录执行：
+          <div class="code-block is-compact" data-copy-msg="已复制命令到剪贴板。">
+  <div class="code-head">
+    <strong>创建数据目录命令</strong>
+    <div class="code-actions">
+      <button type="button" class="code-copy">复制命令</button>
+    </div>
+  </div>
+  <span class="copy-status" role="status" aria-live="polite"></span>
+  <pre><code>sudo install -d -m 0700 -o 1000 -g 1000 ./data</code></pre>
+</div>
+        </li>
+        <li><strong>修改内网地址与初始密码</strong>：保存下方 <code>compose.dockerhub.yaml</code>，把 <code>CHILLSAIL_URL</code> 中的 <code>192.168.1.10</code> 换成 NAS 实际内网 IP（例如保持格式 <code>http://&lt;NAS内网IP&gt;:4388</code>），并将 <code>ADMIN_PASSWORD</code> 改为自己的密码或设为 <code>""</code> 由首次启动随机生成。</li>
+        <li><strong>启动容器并查看日志</strong>：
+          <div class="code-block is-compact" data-copy-msg="已复制命令到剪贴板。">
+  <div class="code-head">
+    <strong>启动与查看日志</strong>
+    <div class="code-actions">
+      <button type="button" class="code-copy">复制命令</button>
+    </div>
+  </div>
+  <span class="copy-status" role="status" aria-live="polite"></span>
+  <pre><code>docker compose -f compose.dockerhub.yaml up -d
+docker compose -f compose.dockerhub.yaml logs chillsail</code></pre>
+</div>
+        </li>
+      </ol>
+      <p data-beat="3">启动后，在浏览器打开 <code>http://192.168.1.10:4388</code>（即你配置的 <code>http://&lt;NAS内网IP&gt;:4388</code>）能顺利进入登录页，登录后跳转「总览」页面即说明部署就绪。</p>
+      <div class="callout is-warn" data-beat="3">
+        <strong>安全与单端口提醒</strong>
+        <p data-beat="3">精简模板只映射 <code>4388:4388</code> 一个端口，管理后台、内网订阅与 HTTPS 反代共用此入口；容器保持 <code>read_only: true</code>、<code>cap_drop: [ALL]</code> 与 <code>no-new-privileges:true</code>，仅向 <code>/data</code> 写入状态。切勿在路由器把 4388 HTTP 端口直接映射到公网。</p>
+      </div>
+    </section>
+
+    <section class="doc-section reveal-group" id="compose-file">
+      <h2 data-beat="2">Compose 与环境变量</h2>
+      <p data-beat="3">精简模板不会自动读取同目录 <code>.env</code> 文件。如需增加可选环境变量，直接对齐写入 <code>environment:</code> 下方并重新创建容器即可。</p>
+      <div class="code-block" data-beat="3" data-copy-msg="已复制完整配置内容，可直接保存为 compose.dockerhub.yaml。">
+  <div class="code-head">
+    <strong>compose.dockerhub.yaml</strong>
+    <div class="code-actions">
+      <a class="code-link" href="assets/compose.dockerhub.annotated.yaml" download="compose.dockerhub.yaml">下载 YAML</a>
+      <button type="button" class="code-copy">复制配置</button>
+    </div>
+  </div>
+  <span class="copy-status" role="status" aria-live="polite"></span>
+  <pre><code><span class="tok-comment"># 闲帆 ChillSail 0.4.72 · Docker Hub 官方精简模板（中文完整注释版）</span>
+<span class="tok-comment"># 快速启动：docker compose -f compose.dockerhub.yaml up -d</span>
+<span class="tok-comment"># 查看日志：docker compose -f compose.dockerhub.yaml logs chillsail</span>
+<span class="tok-comment"># 说明：精简模板不自动读取同目录 .env，常用参数直接写在下方；如需额外环境变量请对齐写入 environment 下。</span>
+
+<span class="tok-key">services</span>:
+  <span class="tok-comment"># 服务名 chillsail：同一 Docker 网络下配置反向代理时，上游地址填写 http://chillsail:4388</span>
+  <span class="tok-key">chillsail</span>:
+    <span class="tok-comment"># Docker Hub 官方镜像（如需固定版本标签，可改为 chillne/chillsail:0.4.72）</span>
+    <span class="tok-key">image</span>: chillne/chillsail:latest
+    <span class="tok-comment"># 固定容器名称为 ChillSail</span>
+    <span class="tok-key">container_name</span>: ChillSail
+    <span class="tok-comment"># 重启策略：除非手动停止容器，否则宿主机重启或异常退出后自动重启</span>
+    <span class="tok-key">restart</span>: unless-stopped
+    <span class="tok-key">ports</span>:
+      <span class="tok-comment"># 单端口 4388 共用管理后台、内网订阅与 HTTPS 反代入口；切勿将 4388 HTTP 端口直接暴露公网</span>
+      <span class="tok-comment"># 如需限制只监听宿主机指定内网网卡，可改为 &quot;192.168.1.10:4388:4388&quot;</span>
+      - <span class="tok-str">&quot;4388:4388&quot;</span>
+    <span class="tok-key">environment</span>:
+      <span class="tok-comment"># 把 IP 换成你的 NAS 内网地址（仅含协议、IP 与端口，不要带路径、末尾斜杠或账号密码）</span>
+      <span class="tok-comment"># 该地址也用于生成内网订阅链接；浏览器实际访问的 Host 与此不一致时，服务端会返回 HTTP 421 拒绝</span>
+      <span class="tok-key">CHILLSAIL_URL</span>: <span class="tok-str">&quot;http://192.168.1.10:4388&quot;</span>
+      <span class="tok-comment"># 首次登录密码：默认 &quot;123456&quot; 为公开初始密码，首次登录后请立即在「服务设置 → 修改登录密码」中更换</span>
+      <span class="tok-comment"># 改为 &quot;&quot; 可在首次启动时随机生成 24 位密码，并在容器日志中搜索「初始管理密码」查看</span>
+      <span class="tok-comment"># 改密后服务优先读取 /data/admin-password.json，后续再修改本环境变量不会覆盖已保存的密码</span>
+      <span class="tok-key">ADMIN_PASSWORD</span>: <span class="tok-str">&quot;123456&quot;</span>
+    <span class="tok-key">volumes</span>:
+      <span class="tok-comment"># 将 YAML 同级目录下的 ./data 文件夹挂载到容器 /data，统一持久化 state.json、admin-password.json、certificates.enc/key、access.json、history/ 与 icons/</span>
+      <span class="tok-comment"># 容器内以 node 用户（UID 1000 / GID 1000）运行，Linux/NAS 首次安装请先确保目录可写：sudo install -d -m 0700 -o 1000 -g 1000 ./data</span>
+      <span class="tok-comment"># 注意：从旧版命名卷升级不会自动迁移到 ./data，请勿直接换用空目录覆盖旧部署</span>
+      - ./data:/data
+
+    <span class="tok-comment"># 安全限制，保持默认即可（请勿删除）</span>
+    <span class="tok-comment"># 根文件系统只读（仅 /data 可写），丢弃全部 Linux 内核能力，并禁止进程在运行期获取新特权</span>
+    <span class="tok-key">read_only</span>: true
+    <span class="tok-key">cap_drop</span>: [ALL]
+    <span class="tok-key">security_opt</span>:
+      - no-new-privileges:true
+</code></pre>
+</div>
+      <h3 data-beat="3">环境变量说明</h3>
+      <div class="table-wrap" data-beat="3">
+        <table>
+          <thead><tr><th>变量名</th><th>实际行为</th><th>设置建议</th></tr></thead>
+          <tbody>
+            <tr><td><code>CHILLSAIL_URL</code></td><td>内网管理地址，也用于生成内网订阅链接；仅填 <code>http(s)://主机:端口</code>，不含路径、凭据或末尾斜杠。请求 <code>Host</code> 不一致时返回 HTTP <code>421</code>。</td><td>新安装填入 <code>http://192.168.1.10:4388</code>（替换为实际 NAS 内网 IP）；如需限定网卡可同时修改端口映射为 <code>"你的IP:4388:4388"</code>。</td></tr>
+            <tr><td><code>ADMIN_PASSWORD</code></td><td>默认 <code>"123456"</code> 为初始密码；设为 <code>""</code> 则首次启动随机生成 24 位密码并在容器日志输出一次（搜索「初始管理密码」）。改密后优先读取 <code>/data/admin-password.json</code>，后续修改此变量不会覆盖已保存密码。</td><td>首次登录后请立即前往「服务设置 → 修改登录密码」更换强密码。</td></tr>
+            <tr><td><code>./data:/data</code>（<code>DATA_DIR</code>）</td><td>统一保存 <code>state.json</code>、<code>admin-password.json</code>、<code>certificates.enc/key</code>、<code>access.json</code>、<code>history/</code> 与 <code>icons/</code>。</td><td>确保宿主机 <code>./data</code> 对 UID/GID <code>1000:1000</code> 可写；同一个数据目录只运行一个写入实例。</td></tr>
+            <tr><td><code>CHILLSAIL_CERTIFICATE_KEY</code>（可选）</td><td>用于 AES-256-GCM 独立加密 <code>/data/certificates.enc</code> 的主密钥（至少 12 位）；留空则在首次绑定证书时自动生成 <code>/data/certificates.key</code>。</td><td>一旦显式指定并绑定证书，请务必离线备份该密钥。</td></tr>
+            <tr><td><code>CHILLSAIL_FAKE_IP</code>（可选）</td><td>「Fake-IP 兼容」初始值（默认 <code>0</code>）；仅额外放行使用 HTTPS 标准端口且 DNS 解析全部落在 <code>198.18.0.0/15</code> 的域名（仍校验证书）。<code>0.4.68</code> 起以管理页「服务设置」保存的配置为准，重建容器需保留原数据卷。</td><td>默认无需改 Compose 或重启：在「服务设置」合并网络开关区可直接启停（默认关闭），导入遇虚拟 IP 也可点「开启并重试」；仅旧部署显式设置的 <code>1</code> 继续有效。</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="doc-section reveal-group" id="data-vs-legacy-volumes">
+      <h2 data-beat="2">./data 与旧命名卷</h2>
+      <div class="callout is-warn" data-beat="3">
+        <strong>已有旧部署的用户请先核对数据卷</strong>
+        <p data-beat="3">新版精简模板把同级目录 <code>./data</code> 挂到 <code>/data</code>，不会自动迁移之前部署在 Docker 命名卷（如源码版 <code>chillsail-data</code> 或早期 <code>substory-data</code>）中的数据。直接替换模板启动会导致容器挂入空目录，看不到原有配置。</p>
+      </div>
+      <div class="table-wrap" data-beat="3">
+        <table>
+          <thead><tr><th>部署形态</th><th>默认数据位置</th><th>升级或切换方式</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Docker Hub 精简模板</strong>（新装推荐）</td><td>YAML 同级目录 <code>./data:/data</code></td><td>升级时保留 <code>./data</code> 目录与权限，拉取新镜像重建容器即可。</td></tr>
+            <tr><td><strong>源码构建模板 <code>compose.yaml</code></strong></td><td>Docker 命名卷 <code>chillsail-data:/data</code></td><td>沿用原 <code>compose.yaml</code> 与 <code>.env</code> 升级，或按 <a class="text-link" href="maintenance.html#legacy-upgrade">旧版升级与数据卷迁移 →</a> 接入。</td></tr>
+            <tr><td><strong>早期命名卷部署</strong></td><td>Docker 命名卷 <code>substory-data:/data</code></td><td><strong>切勿执行 <code>docker compose down -v</code></strong>；切换精简模板时须显式声明 <code>external: true</code> 指向原卷名。</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="doc-section reveal-group" id="first-login">
+      <h2 data-beat="2">首次登录与手机访问</h2>
+      <figure class="shot-figure" data-beat="4">
+  <div class="window-shot">
+    <div class="window-bar">
+      <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="window-title">首次登录</span>
+    </div>
+    <button type="button" class="window-trigger" data-lightbox="assets/screenshots/01-login.png" data-caption="输入初始化管理密码即可进入闲帆管理台。" aria-label="放大查看：输入初始化管理密码即可进入闲帆管理台。">
+      <img src="assets/screenshots/01-login.png" alt="闲帆登录界面，输入初始管理密码进入后台" width="1280" height="800" loading="lazy" decoding="async">
+      <span class="shot-zoom-pill" aria-hidden="true">放大</span>
+    </button>
+  </div>
+  <figcaption>输入初始化管理密码即可进入闲帆管理台。</figcaption>
+</figure>
+      <ol data-beat="3">
+        <li>如果将 <code>ADMIN_PASSWORD</code> 设为了 <code>""</code>，先通过 <code>docker compose -f compose.dockerhub.yaml logs chillsail</code> 查看一次性随机生成的初始管理密码。</li>
+        <li>打开 <code>CHILLSAIL_URL</code> 配置的地址登录，在左下角进入 <strong>服务设置 → 修改登录密码</strong> 立刻替换初始密码（改密后已登录会话需重新登录，既有订阅链接与证书不受影响）。</li>
+        <li>若是本机测试（例如暂设为 <code>http://127.0.0.1:4388</code>）想在手机上拉取配置，可展开服务设置里的「如何在手机上使用」查看提示：把 <code>CHILLSAIL_URL</code> 里的 IP 换成设备的局域网地址并重建容器，手机才能访问到电脑或 NAS 上的服务。</li>
+        <li>若设备处于透明代理 Fake-IP 环境，可在 <strong>服务设置</strong> 合并网络开关区直接开启 <strong>Fake-IP 兼容</strong>（默认关闭，保存即生效，无需改 Compose 或重启），也可在导入遇虚拟 IP 提示时点击「开启并重试」；同时可在服务设置中统一调整「全局更新周期」。</li>
+      </ol>
+      <figure class="shot-figure" data-beat="4">
+  <div class="window-shot">
+    <div class="window-bar">
+      <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="window-title">服务设置（外网发布、Fake-IP 兼容与全局周期）</span>
+    </div>
+    <button type="button" class="window-trigger" data-lightbox="assets/screenshots/15-settings-publishing.png" data-caption="NAS 模式下内网管理地址由 CHILLSAIL_URL 自动注入，并集成外网域名、Fake-IP 兼容开关与全局更新周期设置。" aria-label="放大查看：NAS 模式下内网管理地址由 CHILLSAIL_URL 自动注入，并集成外网域名、Fake-IP 兼容开关与全局更新周期设置。">
+      <img src="assets/screenshots/15-settings-publishing.png" alt="服务设置界面显示由 CHILLSAIL_URL 决定的内网地址、外网反代、Fake-IP 兼容与全局更新周期设置" width="1280" height="800" loading="lazy" decoding="async">
+      <span class="shot-zoom-pill" aria-hidden="true">放大</span>
+    </button>
+  </div>
+  <figcaption>NAS 模式下内网管理地址由 CHILLSAIL_URL 自动注入，并集成外网域名、Fake-IP 兼容开关与全局更新周期设置。</figcaption>
+</figure>
+      <figure class="shot-figure" data-beat="4">
+  <div class="window-shot">
+    <div class="window-bar">
+      <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="window-title">服务设置（手机访问指引）</span>
+    </div>
+    <button type="button" class="window-trigger" data-lightbox="assets/screenshots/20-settings-mobile-tip.png" data-caption="当使用本机回环地址时，可展开「如何在手机上使用」按引导更换为内网 IP。" aria-label="放大查看：当使用本机回环地址时，可展开「如何在手机上使用」按引导更换为内网 IP。">
+      <img src="assets/screenshots/20-settings-mobile-tip.png" alt="服务设置展开如何在手机上使用提示卡片" width="1280" height="800" loading="lazy" decoding="async">
+      <span class="shot-zoom-pill" aria-hidden="true">放大</span>
+    </button>
+  </div>
+  <figcaption>当使用本机回环地址时，可展开「如何在手机上使用」按引导更换为内网 IP。</figcaption>
+</figure>
+      <p data-beat="3"><a class="text-link" href="index.html#promo">观看 40 秒产品宣传片<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></p>
+    </section>
+    <nav class="doc-pagination" aria-label="章节翻页">
+      <div></div>
+      <a class="pager-link is-next" href="nodes.html"><span>下一章 →</span><strong>节点来源</strong></a>
+    </nav>
+  </article>
+  <aside class="toc" aria-label="本页目录">
+    <h2>本页目录</h2>
+    <a href="#install-steps" class="is-active">新安装与目录权限</a><a href="#compose-file">Compose 与环境变量</a><a href="#data-vs-legacy-volumes">./data 与旧命名卷</a><a href="#first-login">首次登录与手机访问</a>
+  </aside>
+</main>
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="brand" href="index.html">
+          <img src="assets/chillsail-nav.png" alt="" width="32" height="32">
+          <strong>闲帆 ChillSail</strong>
+        </a>
+        <p class="footer-tagline">NAS 私人多端订阅中枢</p>
+        <p class="footer-version">当前版本 0.4.72</p>
+      </div>
+      <div class="footer-col">
+        <h2>常用入口</h2>
+        <ul class="footer-links"><li><a href="quickstart.html">快速部署</a></li><li><a href="nodes.html">节点与测速</a></li><li><a href="rules.html">分流与重写</a></li><li><a href="clients.html">客户端订阅</a></li></ul>
+      </div>
+      <div class="footer-col footer-friends">
+        <h2>相关项目</h2>
+        <ul class="footer-links"><li><a href="https://bbong9.github.io/xiyue-wiki/" target="_blank" rel="noopener noreferrer"><strong>汐月</strong><span>多端自有曲库与有声书指南</span></a></li><li><a href="https://bbong9.github.io/LumaTrace/" target="_blank" rel="noopener noreferrer"><strong>汐痕</strong><span>跨端截图、标注、OCR 与录屏</span></a></li><li><a href="https://bbong9.github.io/cinechill-wiki/" target="_blank" rel="noopener noreferrer"><strong>CineChill</strong><span>家庭影音库自动化管理</span></a></li></ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>闲帆 ChillSail 使用指南</span>
+      <span>支持桌面、超宽屏与移动端浏览</span>
+    </div>
+  </div>
+</footer>
+<dialog class="drawer-dialog" id="nav-drawer" aria-label="全部章节目录">
+  <div class="dialog-head">
+    <strong>全部章节</strong>
+    <button type="button" class="dialog-close" data-close aria-label="关闭目录">×</button>
+  </div>
+  <nav class="drawer-body">
+    <section class="drawer-group">
+      <h3>入门部署</h3>
+      <a href="index.html">首页总览</a>
+      <a href="quickstart.html">快速部署</a>
+    </section>
+    <section class="drawer-group">
+      <h3>核心整理</h3>
+      <a href="nodes.html">节点来源</a>
+      <a href="health.html">健康测速</a>
+      <a href="rules.html">分流策略</a>
+      <a href="scripts.html">重写脚本</a>
+    </section>
+    <section class="drawer-group">
+      <h3>分发与运维</h3>
+      <a href="clients.html">客户端订阅</a>
+      <a href="security.html">证书与安全</a>
+      <a href="maintenance.html">配置与回滚</a>
+    </section>
+  </nav>
+</dialog>
+<dialog class="search-dialog" id="search-dialog" aria-label="搜索使用指南">
+  <div class="dialog-head">
+    <strong>站内搜索</strong>
+    <button type="button" class="dialog-close" data-close aria-label="关闭搜索">×</button>
+  </div>
+  <div class="search-bar">
+    <label class="sr-only" for="site-query">输入关键词搜索</label>
+    <input type="search" id="site-query" placeholder="搜 Compose、4388、节点测速、大陆直连、证书、Mihomo、Fake-IP…" autocomplete="off">
+  </div>
+  <div id="search-results" class="search-results" aria-live="polite"></div>
+</dialog>
+<dialog class="lightbox-dialog" id="lightbox" aria-label="高清截图放大预览">
+  <div class="lightbox-top">
+    <button type="button" class="dialog-close" data-close aria-label="关闭大图">×</button>
+  </div>
+  <figure class="lightbox-figure">
+    <figcaption class="lightbox-caption"></figcaption>
+  </figure>
+</dialog>
+</body>
+</html>

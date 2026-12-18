@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>高级自定义、个人配置与历史回滚 | 闲帆 ChillSail 使用指南</title>
+  <meta name="description" content="统一调整全局 DNS、IPv6 与 TUN 开关，配置 Mihomo 外部控制与原生覆写片段，使用 15 次变更历史回滚，以及从旧版数据卷迁移。">
+  <link rel="icon" type="image/png" href="assets/chillsail-32.png">
+  <link rel="stylesheet" href="assets/wiki.css">
+  <script>
+    try {
+      const t = localStorage.getItem('chillsail-wiki-theme');
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    } catch {}
+  </script>
+  <script defer src="assets/search-index.js"></script>
+  <script defer src="assets/site.js"></script>
+</head>
+<body data-page="doc">
+<a class="skip-link" href="#main">跳到正文</a>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html" aria-label="闲帆使用指南首页">
+      <img src="assets/chillsail-nav.png" alt="" width="32" height="32">
+      <strong>闲帆</strong>
+      <span>使用指南</span>
+    </a>
+    <nav class="top-nav" aria-label="主导航">
+      <a href="quickstart.html">快速部署</a>
+      <a href="clients.html">客户端订阅</a>
+      <button type="button" class="nav-guide-toggle is-active" aria-controls="nav-drawer" aria-expanded="false">全部指南</button>
+    </nav>
+    <div class="header-tools">
+      <button type="button" class="search-open" aria-label="搜索指南"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg><span class="search-label">搜索</span><kbd>⌘K</kbd></button>
+      <button type="button" class="icon-button theme-toggle" aria-label="切换深浅色"><span aria-hidden="true">◐</span></button>
+      <button type="button" class="icon-button menu-toggle" aria-label="打开全部章节目录" aria-controls="nav-drawer" aria-expanded="false"><span aria-hidden="true">☰</span></button>
+    </div>
+  </div>
+</header>
+<main id="main" class="doc-layout">
+  <aside class="doc-sidebar" aria-label="章节导航">
+    <section class="nav-group">
+        <h2>入门部署</h2>
+        <a href="index.html">首页总览</a>
+        <a href="quickstart.html">快速部署</a>
+      </section>
+      <section class="nav-group">
+        <h2>核心整理</h2>
+        <a href="nodes.html">节点来源</a>
+        <a href="health.html">健康测速</a>
+        <a href="rules.html">分流策略</a>
+        <a href="scripts.html">重写脚本</a>
+      </section>
+      <section class="nav-group">
+        <h2>分发与运维</h2>
+        <a href="clients.html">客户端订阅</a>
+        <a href="security.html">证书与安全</a>
+        <a href="maintenance.html" aria-current="page">配置与回滚</a>
+      </section>
+  </aside>
+  <article class="doc-main">
+    <header class="doc-heading">
+      <h1>高级自定义、个人配置与历史回滚</h1>
+      <p class="doc-lead">统一调整全局 DNS、IPv6 与 TUN 开关，配置 Mihomo 外部控制与原生覆写片段，使用 15 次变更历史回滚，以及从旧版数据卷迁移。</p>
+    </header>
+    <details class="mobile-toc">
+      <summary>本页目录 <span aria-hidden="true">+</span></summary>
+      <nav><a href="#profile-and-custom">基础配置与原生覆写</a><a href="#history-restore">变更历史与回滚</a><a href="#legacy-upgrade">旧版升级与迁移</a></nav>
+    </details>
+    
+    <section class="doc-section reveal-group" id="profile-and-custom">
+      <h2 data-beat="2">基础配置与原生覆写</h2>
+      <p data-beat="3">进入左侧 <strong>基础配置</strong>，可集中调整全局自定义 DNS、IPv6 开关、局域网直连、自动测速间隔以及代理端口与 TUN 模式；点击右上角 <strong>客户端专属配置</strong>，还能为 Mihomo、Stash、Surge、Loon 等客户端配置专属网络参数或追加「原生覆盖」片段。「Fake-IP 兼容」开关与「全局更新周期」（节点每周 / 规则 48 小时 / 脚本 24 小时）统一在左下角 <strong>服务设置</strong> 中调整并立即生效。</p>
+      <figure class="shot-figure" data-beat="4">
+  <div class="window-shot">
+    <div class="window-bar">
+      <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="window-title">基础配置界面</span>
+    </div>
+    <button type="button" class="window-trigger" data-lightbox="assets/screenshots/16-profile-advanced.png" data-caption="所有基础网络参数保存后即对各客户端导出配置同步生效。" aria-label="放大查看：所有基础网络参数保存后即对各客户端导出配置同步生效。">
+      <img src="assets/screenshots/16-profile-advanced.png" alt="基础配置页面集中设置自定义 DNS、IPv6、局域网直连、定时测速与端口开关" width="1280" height="800" loading="lazy" decoding="async">
+      <span class="shot-zoom-pill" aria-hidden="true">放大</span>
+    </button>
+  </div>
+  <figcaption>所有基础网络参数保存后即对各客户端导出配置同步生效。</figcaption>
+</figure>
+      <ul data-beat="3">
+        <li><strong>证书冲突拦截</strong>：在「原生覆盖」写入客户端自定义片段时，若检测到直接覆盖已绑定 MITM 证书的冲突指令（<code>mitmConflict</code>），系统会自动拦截提示，避免破坏已有证书绑定。</li>
+        <li><strong>Mihomo 外部控制独立下发</strong>：默认面向他人分享的订阅配置不包含控制面板地址与 API Secret；如需在本机管理 Mihomo 内核，可在「基础配置 → 客户端专属配置 → Clash Meta / Mihomo → 外部控制与面板」复制内网专用订阅。</li>
+      </ul>
+    </section>
+
+    <section class="doc-section reveal-group" id="history-restore">
+      <h2 data-beat="2">变更历史与回滚</h2>
+      <figure class="shot-figure" data-beat="4">
+  <div class="window-shot">
+    <div class="window-bar">
+      <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="window-title">变更历史快照</span>
+    </div>
+    <button type="button" class="window-trigger" data-lightbox="assets/screenshots/17-history.png" data-caption="每次手动修改都会生成带时间戳的快照，支持按日期浏览并一键恢复。" aria-label="放大查看：每次手动修改都会生成带时间戳的快照，支持按日期浏览并一键恢复。">
+      <img src="assets/screenshots/17-history.png" alt="变更历史弹窗按日期分组展示最近 15 次手动修改记录及恢复按钮" width="1280" height="800" loading="lazy" decoding="async">
+      <span class="shot-zoom-pill" aria-hidden="true">放大</span>
+    </button>
+  </div>
+  <figcaption>每次手动修改都会生成带时间戳的快照，支持按日期浏览并一键恢复。</figcaption>
+</figure>
+      <p data-beat="3">每次手动修改策略组、分流规则、基础配置、节点处理或重写脚本时，系统都会自动保存一条快照（最多保留最近 15 次手动修改记录，后台自动定时更新订阅源不会挤占历史名额）。</p>
+      <div class="table-wrap" data-beat="3">
+        <table>
+          <thead><tr><th>恢复时会回退的内容</th><th>恢复时保持不变的内容</th></tr></thead>
+          <tbody>
+            <tr><td>配置名称、基础配置、节点处理参数、策略组、分流规则（含当时缓存的远程规则内容）、重写脚本。</td><td>订阅源列表与节点缓存、图标库、管理密码、订阅访问 Token 与 MITM 证书库。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p data-beat="3">执行恢复前，系统同样会把当前配置写入一次历史快照，即使回滚后后悔也可以再次切回，且客户端既有订阅链接保持不变。</p>
+    </section>
+
+    <section class="doc-section reveal-group" id="legacy-upgrade">
+      <h2 data-beat="2">旧版升级与迁移</h2>
+      <div class="callout is-warn" data-beat="3">
+        <strong>仅适用于已有旧部署升级</strong>
+        <p data-beat="3">全新安装请直接使用 <a class="text-link" href="quickstart.html">Docker Hub 精简模板（./data:/data） →</a>。已有旧部署在任何操作前，均<strong>严禁执行 <code>docker compose down -v</code></strong>，避免误删原数据卷。</p>
+      </div>
+      <h3 data-beat="3">升级到 0.4.72 的注意要点</h3>
+      <ul data-beat="3">
+        <li><strong>内置升级说明与版本回看（0.4.72+）</strong>：每次升级版本后首次进入管理页会自动弹出一次更新说明；之后随时可点击「概览」标题旁的 <strong><code>v0.4.72</code></strong> 按钮回看本次核心变化与刷新提示。</li>
+        <li><strong>保留原数据目录与命名卷不覆盖</strong>：升级镜像或迁移模板时务必挂载原有 <code>./data</code> 或命名卷，切勿换用空目录或执行 <code>docker compose down -v</code>。</li>
+        <li><strong>原远程来源自动改为「跟随全局」</strong>：从早期版本（<code>0.4.68</code> 及以前）升级后，所有已有远程订阅源、规则与重写来源（包括原先设为手动更新的项目）都会自动切换为「跟随全局」（节点默认每周、规则每 48 小时、脚本与插件每 24 小时，停用项保持停用）；若需特定来源保持「仅手动」或固定间隔，升级后在对应来源编辑页重选一次即可。</li>
+        <li><strong>小火箭刷新与订阅源恢复</strong>：升级到 <code>0.4.72</code> 后，Shadowrocket 可用原订阅链接直接刷新获取 ECH/Hysteria 2 节点与改进后的原生 <code>.conf</code> 配置；从早期版本升级时，曾跳过部分 Hysteria 2、VLESS 或 Trojan 节点的订阅源只需在「订阅源」刷新一次即可恢复节点。</li>
+      </ul>
+      <figure class="shot-figure" data-beat="4">
+  <div class="window-shot">
+    <div class="window-bar">
+      <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="window-title">升级说明与版本回看弹窗</span>
+    </div>
+    <button type="button" class="window-trigger" data-lightbox="assets/screenshots/21-release-notes.png" data-caption="每次升级后只自动弹出一次更新说明，之后可点击「概览」页面标题旁的 v0.4.72 随时回看。" aria-label="放大查看：每次升级后只自动弹出一次更新说明，之后可点击「概览」页面标题旁的 v0.4.72 随时回看。">
+      <img src="assets/screenshots/21-release-notes.png" alt="闲帆 0.4.72 更新说明弹窗展示小火箭与版本回看更新要点" width="1280" height="800" loading="lazy" decoding="async">
+      <span class="shot-zoom-pill" aria-hidden="true">放大</span>
+    </button>
+  </div>
+  <figcaption>每次升级后只自动弹出一次更新说明，之后可点击「概览」页面标题旁的 v0.4.72 随时回看。</figcaption>
+</figure>
+      <h3 data-beat="3">路径 A：原位升级镜像（最稳妥）</h3>
+      <ol data-beat="3">
+        <li>在原 Compose 目录确认容器 <code>/data</code> 对应的真实卷名或宿主机目录，执行 <code>docker compose stop</code> 并备份原数据、Compose 文件及 <code>.env</code>。</li>
+        <li>在原模板中更新镜像版本后执行 <code>docker compose up -d</code>（源码构建方式则执行 <code>docker compose up -d --build</code>）。</li>
+        <li>新版镜像继续兼容旧版环境变量（<code>SUBSTORY_URL</code>、<code>SUBSTORY_FAKE_IP</code>、<code>LANBRIDGE_CERTIFICATE_KEY</code>）与旧版 <code>4386</code> 独立内网端口；若旧反代指向 4386，建议升级后改为 4388。</li>
+      </ol>
+      <h3 data-beat="3">路径 B：从命名卷切换到新版精简模板</h3>
+      <ol data-beat="3">
+        <li>停止旧容器并记录原有 Docker 命名卷完整名称（如 <code>chillsail-data</code> 或早期 <code>substory-data</code>）。</li>
+        <li>切勿直接挂载空 <code>./data</code> 目录：将精简模板里的 <code>- ./data:/data</code> 改为 <code>- chillsail-data:/data</code>，并在文件末尾顶层加上 <code>external: true</code> 声明（若卷名写错 Docker 会直接报错拦截，防止建出空卷）：
+          <div class="code-block is-compact" data-copy-msg="已复制命令到剪贴板。">
+  <div class="code-head">
+    <strong>命名卷 external 声明</strong>
+    <div class="code-actions">
+      <button type="button" class="code-copy">复制命令</button>
+    </div>
+  </div>
+  <span class="copy-status" role="status" aria-live="polite"></span>
+  <pre><code>volumes:
+  chillsail-data:
+    external: true
+    name: 原卷的完整名称</code></pre>
+</div>
+        </li>
+        <li>若原本使用的是宿主机目录挂载，则将 <code>./data</code> 改为原宿主机目录的绝对路径，右侧保留 <code>:/data</code>。</li>
+        <li>把原内网访问地址填入 <code>CHILLSAIL_URL</code>，若有自定义证书密钥或 Fake-IP 开关一并补入 <code>environment:</code>（如 <code>CHILLSAIL_CERTIFICATE_KEY</code>、<code>CHILLSAIL_FAKE_IP</code>）；同网反代上游同步改填 <code>http://chillsail:4388</code>，再执行 <code>docker compose -f compose.dockerhub.yaml up -d</code>。</li>
+      </ol>
+    </section>
+    <nav class="doc-pagination" aria-label="章节翻页">
+      <a class="pager-link" href="security.html"><span>← 上一章</span><strong>证书与安全</strong></a>
+      <div></div>
+    </nav>
+  </article>
+  <aside class="toc" aria-label="本页目录">
+    <h2>本页目录</h2>
+    <a href="#profile-and-custom" class="is-active">基础配置与原生覆写</a><a href="#history-restore">变更历史与回滚</a><a href="#legacy-upgrade">旧版升级与迁移</a>
+  </aside>
+</main>
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="brand" href="index.html">
+          <img src="assets/chillsail-nav.png" alt="" width="32" height="32">
+          <strong>闲帆 ChillSail</strong>
+        </a>
+        <p class="footer-tagline">NAS 私人多端订阅中枢</p>
+        <p class="footer-version">当前版本 0.4.72</p>
+      </div>
+      <div class="footer-col">
+        <h2>常用入口</h2>
+        <ul class="footer-links"><li><a href="quickstart.html">快速部署</a></li><li><a href="nodes.html">节点与测速</a></li><li><a href="rules.html">分流与重写</a></li><li><a href="clients.html">客户端订阅</a></li></ul>
+      </div>
+      <div class="footer-col footer-friends">
+        <h2>相关项目</h2>
+        <ul class="footer-links"><li><a href="https://bbong9.github.io/xiyue-wiki/" target="_blank" rel="noopener noreferrer"><strong>汐月</strong><span>多端自有曲库与有声书指南</span></a></li><li><a href="https://bbong9.github.io/LumaTrace/" target="_blank" rel="noopener noreferrer"><strong>汐痕</strong><span>跨端截图、标注、OCR 与录屏</span></a></li><li><a href="https://bbong9.github.io/cinechill-wiki/" target="_blank" rel="noopener noreferrer"><strong>CineChill</strong><span>家庭影音库自动化管理</span></a></li></ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>闲帆 ChillSail 使用指南</span>
+      <span>支持桌面、超宽屏与移动端浏览</span>
+    </div>
+  </div>
+</footer>
+<dialog class="drawer-dialog" id="nav-drawer" aria-label="全部章节目录">
+  <div class="dialog-head">
+    <strong>全部章节</strong>
+    <button type="button" class="dialog-close" data-close aria-label="关闭目录">×</button>
+  </div>
+  <nav class="drawer-body">
+    <section class="drawer-group">
+      <h3>入门部署</h3>
+      <a href="index.html">首页总览</a>
+      <a href="quickstart.html">快速部署</a>
+    </section>
+    <section class="drawer-group">
+      <h3>核心整理</h3>
+      <a href="nodes.html">节点来源</a>
+      <a href="health.html">健康测速</a>
+      <a href="rules.html">分流策略</a>
+      <a href="scripts.html">重写脚本</a>
+    </section>
+    <section class="drawer-group">
+      <h3>分发与运维</h3>
+      <a href="clients.html">客户端订阅</a>
+      <a href="security.html">证书与安全</a>
+      <a href="maintenance.html">配置与回滚</a>
+    </section>
+  </nav>
+</dialog>
+<dialog class="search-dialog" id="search-dialog" aria-label="搜索使用指南">
+  <div class="dialog-head">
+    <strong>站内搜索</strong>
+    <button type="button" class="dialog-close" data-close aria-label="关闭搜索">×</button>
+  </div>
+  <div class="search-bar">
+    <label class="sr-only" for="site-query">输入关键词搜索</label>
+    <input type="search" id="site-query" placeholder="搜 Compose、4388、节点测速、大陆直连、证书、Mihomo、Fake-IP…" autocomplete="off">
+  </div>
+  <div id="search-results" class="search-results" aria-live="polite"></div>
+</dialog>
+<dialog class="lightbox-dialog" id="lightbox" aria-label="高清截图放大预览">
+  <div class="lightbox-top">
+    <button type="button" class="dialog-close" data-close aria-label="关闭大图">×</button>
+  </div>
+  <figure class="lightbox-figure">
+    <figcaption class="lightbox-caption"></figcaption>
+  </figure>
+</dialog>
+</body>
+</html>

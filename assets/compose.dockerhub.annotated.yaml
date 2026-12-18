@@ -1,0 +1,38 @@
+# 闲帆 ChillSail 0.4.72 · Docker Hub 官方精简模板（中文完整注释版）
+# 快速启动：docker compose -f compose.dockerhub.yaml up -d
+# 查看日志：docker compose -f compose.dockerhub.yaml logs chillsail
+# 说明：精简模板不自动读取同目录 .env，常用参数直接写在下方；如需额外环境变量请对齐写入 environment 下。
+
+services:
+  # 服务名 chillsail：同一 Docker 网络下配置反向代理时，上游地址填写 http://chillsail:4388
+  chillsail:
+    # Docker Hub 官方镜像（如需固定版本标签，可改为 chillne/chillsail:0.4.72）
+    image: chillne/chillsail:latest
+    # 固定容器名称为 ChillSail
+    container_name: ChillSail
+    # 重启策略：除非手动停止容器，否则宿主机重启或异常退出后自动重启
+    restart: unless-stopped
+    ports:
+      # 单端口 4388 共用管理后台、内网订阅与 HTTPS 反代入口；切勿将 4388 HTTP 端口直接暴露公网
+      # 如需限制只监听宿主机指定内网网卡，可改为 "192.168.1.10:4388:4388"
+      - "4388:4388"
+    environment:
+      # 把 IP 换成你的 NAS 内网地址（仅含协议、IP 与端口，不要带路径、末尾斜杠或账号密码）
+      # 该地址也用于生成内网订阅链接；浏览器实际访问的 Host 与此不一致时，服务端会返回 HTTP 421 拒绝
+      CHILLSAIL_URL: "http://192.168.1.10:4388"
+      # 首次登录密码：默认 "123456" 为公开初始密码，首次登录后请立即在「服务设置 → 修改登录密码」中更换
+      # 改为 "" 可在首次启动时随机生成 24 位密码，并在容器日志中搜索「初始管理密码」查看
+      # 改密后服务优先读取 /data/admin-password.json，后续再修改本环境变量不会覆盖已保存的密码
+      ADMIN_PASSWORD: "123456"
+    volumes:
+      # 将 YAML 同级目录下的 ./data 文件夹挂载到容器 /data，统一持久化 state.json、admin-password.json、certificates.enc/key、access.json、history/ 与 icons/
+      # 容器内以 node 用户（UID 1000 / GID 1000）运行，Linux/NAS 首次安装请先确保目录可写：sudo install -d -m 0700 -o 1000 -g 1000 ./data
+      # 注意：从旧版命名卷升级不会自动迁移到 ./data，请勿直接换用空目录覆盖旧部署
+      - ./data:/data
+
+    # 安全限制，保持默认即可（请勿删除）
+    # 根文件系统只读（仅 /data 可写），丢弃全部 Linux 内核能力，并禁止进程在运行期获取新特权
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true

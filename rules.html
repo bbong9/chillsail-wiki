@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>制定分流策略、大陆直连与策略组顺序 | 闲帆 ChillSail 使用指南</title>
+  <meta name="description" content="配置五种策略组并调整客户端展示顺序，管理多源规则集与跨端兼容诊断，一键补齐中国大陆直连并即时匹配测试。">
+  <link rel="icon" type="image/png" href="assets/chillsail-32.png">
+  <link rel="stylesheet" href="assets/wiki.css">
+  <script>
+    try {
+      const t = localStorage.getItem('chillsail-wiki-theme');
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    } catch {}
+  </script>
+  <script defer src="assets/search-index.js"></script>
+  <script defer src="assets/site.js"></script>
+</head>
+<body data-page="doc">
+<a class="skip-link" href="#main">跳到正文</a>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html" aria-label="闲帆使用指南首页">
+      <img src="assets/chillsail-nav.png" alt="" width="32" height="32">
+      <strong>闲帆</strong>
+      <span>使用指南</span>
+    </a>
+    <nav class="top-nav" aria-label="主导航">
+      <a href="quickstart.html">快速部署</a>
+      <a href="clients.html">客户端订阅</a>
+      <button type="button" class="nav-guide-toggle is-active" aria-controls="nav-drawer" aria-expanded="false">全部指南</button>
+    </nav>
+    <div class="header-tools">
+      <button type="button" class="search-open" aria-label="搜索指南"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg><span class="search-label">搜索</span><kbd>⌘K</kbd></button>
+      <button type="button" class="icon-button theme-toggle" aria-label="切换深浅色"><span aria-hidden="true">◐</span></button>
+      <button type="button" class="icon-button menu-toggle" aria-label="打开全部章节目录" aria-controls="nav-drawer" aria-expanded="false"><span aria-hidden="true">☰</span></button>
+    </div>
+  </div>
+</header>
+<main id="main" class="doc-layout">
+  <aside class="doc-sidebar" aria-label="章节导航">
+    <section class="nav-group">
+        <h2>入门部署</h2>
+        <a href="index.html">首页总览</a>
+        <a href="quickstart.html">快速部署</a>
+      </section>
+      <section class="nav-group">
+        <h2>核心整理</h2>
+        <a href="nodes.html">节点来源</a>
+        <a href="health.html">健康测速</a>
+        <a href="rules.html" aria-current="page">分流策略</a>
+        <a href="scripts.html">重写脚本</a>
+      </section>
+      <section class="nav-group">
+        <h2>分发与运维</h2>
+        <a href="clients.html">客户端订阅</a>
+        <a href="security.html">证书与安全</a>
+        <a href="maintenance.html">配置与回滚</a>
+      </section>
+  </aside>
+  <article class="doc-main">
+    <header class="doc-heading">
+      <h1>制定分流策略、大陆直连与策略组顺序</h1>
+      <p class="doc-lead">配置五种策略组并调整客户端展示顺序，管理多源规则集与跨端兼容诊断，一键补齐中国大陆直连并即时匹配测试。</p>
+    </header>
+    <details class="mobile-toc">
+      <summary>本页目录 <span aria-hidden="true">+</span></summary>
+      <nav><a href="#groups-and-order">策略组与导出顺序</a><a href="#rules-and-sources">规则集与兼容诊断</a><a href="#mainland-and-match">大陆直连与匹配测试</a></nav>
+    </details>
+    
+    <section class="doc-section reveal-group" id="groups-and-order">
+      <h2 data-beat="2">策略组与导出顺序</h2>
+      <p data-beat="3">进入 <strong>策略组</strong> 页面，点击 <strong>新建策略组</strong> 或点按已有卡片即可配置不同业务的节点选择逻辑；点击右上角 <strong>排序</strong> 拖拽卡片顺序，可直接决定各个客户端下拉列表中的策略组展示优先级。点击卡片底部还能直接展开组内节点的实时测速明细。</p>
+      <figure class="shot-figure" data-beat="4">
+  <div class="window-shot">
+    <div class="window-bar">
+      <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="window-title">策略组与节点测速明细</span>
+    </div>
+    <button type="button" class="window-trigger" data-lightbox="assets/screenshots/07-groups-order.png" data-caption="策略组卡片会聚合组内最优延迟，停用已被规则引用的策略组时会提示迁移目标，防止配置断链。" aria-label="放大查看：策略组卡片会聚合组内最优延迟，停用已被规则引用的策略组时会提示迁移目标，防止配置断链。">
+      <img src="assets/screenshots/07-groups-order.png" alt="策略组页面展示模式标签、规则引用数、组内延迟排序与排序入口" width="1280" height="800" loading="lazy" decoding="async">
+      <span class="shot-zoom-pill" aria-hidden="true">放大</span>
+    </button>
+  </div>
+  <figcaption>策略组卡片会聚合组内最优延迟，停用已被规则引用的策略组时会提示迁移目标，防止配置断链。</figcaption>
+</figure>
+      <ul data-beat="3">
+        <li><strong>手动选择（<code>select</code>）</strong>：按需求手动切换固定节点或嵌套策略组。</li>
+        <li><strong>自动测速（<code>url-test</code>）</strong>：周期性测速并自动选用延迟最低的节点。</li>
+        <li><strong>故障转移（<code>fallback</code>）</strong>：按优先序依次探测，主用节点不可达时自动切到备用节点。</li>
+        <li><strong>Smart 智能优选（<code>smart</code>）</strong>：结合延迟、丢包与可用率做综合动态调度。</li>
+        <li><strong>网络环境切换（<code>subnet</code>）</strong>：支持按 <code>SSID:</code>、<code>TYPE:WIFI</code>、<code>TYPE:CELLULAR</code>、<code>ROUTER:</code> 等条件切换，并支持搭配 Surge Ponte 设备。</li>
+      </ul>
+    </section>
+
+    <section class="doc-section reveal-group" id="rules-and-sources">
+      <h2 data-beat="2">规则集与兼容诊断</h2>
+      <figure class="shot-figure" data-beat="4">
+  <div class="window-shot">
+    <div class="window-bar">
+      <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="window-title">分流规则优先级表</span>
+    </div>
+    <button type="button" class="window-trigger" data-lightbox="assets/screenshots/08-rules-mainland.png" data-caption="规则按自上而下第一条命中生效，可直接拖拽调整行顺序。" aria-label="放大查看：规则按自上而下第一条命中生效，可直接拖拽调整行顺序。">
+      <img src="assets/screenshots/08-rules-mainland.png" alt="分流规则列表支持按去向分类筛选、搜索域名及拖拽排序" width="1280" height="800" loading="lazy" decoding="async">
+      <span class="shot-zoom-pill" aria-hidden="true">放大</span>
+    </button>
+  </div>
+  <figcaption>规则按自上而下第一条命中生效，可直接拖拽调整行顺序。</figcaption>
+</figure>
+      <ul data-beat="3">
+        <li><strong>自上而下第一条命中</strong>：直接在分流规则表拖拽即可调整规则集顺序；需要注意的是，<strong>来自已启用外部重写订阅的路由规则会优先于普通规则集生效</strong>。</li>
+        <li><strong>多源合并与容量保护</strong>：每个外部规则集可同时挂载多个远程规则地址并叠加手写覆盖规则，服务端自动去重合并并设定全盘 60 万条 / 48 MiB 容量上限保护。</li>
+        <li><strong>行式外部链接编辑器（0.4.71+）</strong>：在「引用链接」或规则集编辑页打开「外部链接」，新版行式编辑器支持在单行输入框粘贴多行 HTTPS 规则链接并自动按行拆开，点击行尾 <strong>＋</strong> / <strong>−</strong> 或按回车快速增删与换行。</li>
+        <li><strong>一键更新、全局周期与虚拟 IP 重试</strong>：在「分流规则」点击 <strong>一键更新</strong> 可刷新本页全部已启用远程来源（含设为「仅手动」的项目，停用项与手写规则不变）；订阅规则默认「跟随全局」（每 <strong>48 小时</strong>更新），也支持单条覆盖。若透明代理返回虚拟 IP 导致拉取失败，弹窗点击 <strong>开启并重试</strong> 即可启用「Fake-IP 兼容」并重试，无需修改 Compose 或重启。</li>
+        <li><strong>跨客户端兼容诊断（RuleCompatibility）</strong>：部分规则类型（如 <code>IP-ASN</code>、复杂逻辑条件或特定客户端不支持的正则）会在预览与客户端详情里明确提示跳过条数与差异，防止导出后客户端报错。</li>
+      </ul>
+      <figure class="shot-figure" data-beat="4">
+  <div class="window-shot">
+    <div class="window-bar">
+      <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="window-title">行式外部链接编辑器</span>
+    </div>
+    <button type="button" class="window-trigger" data-lightbox="assets/screenshots/22-rules-link-editor.png" data-caption="0.4.71 重做后的分流编辑器支持按行管理多条外部规则链接，并可一次性粘贴多行自动拆行。" aria-label="放大查看：0.4.71 重做后的分流编辑器支持按行管理多条外部规则链接，并可一次性粘贴多行自动拆行。">
+      <img src="assets/screenshots/22-rules-link-editor.png" alt="引用外部规则弹窗展示行式多链接输入与加减行操作" width="1280" height="800" loading="lazy" decoding="async">
+      <span class="shot-zoom-pill" aria-hidden="true">放大</span>
+    </button>
+  </div>
+  <figcaption>0.4.71 重做后的分流编辑器支持按行管理多条外部规则链接，并可一次性粘贴多行自动拆行。</figcaption>
+</figure>
+    </section>
+
+    <section class="doc-section reveal-group" id="mainland-and-match">
+      <h2 data-beat="2">大陆直连与匹配测试</h2>
+      <figure class="shot-figure" data-beat="4">
+  <div class="window-shot">
+    <div class="window-bar">
+      <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="window-title">一键补齐中国大陆直连</span>
+    </div>
+    <button type="button" class="window-trigger" data-lightbox="assets/screenshots/09-mainland-dialog.png" data-caption="勾选需要补充的直连规则集后先在线校验条目数，再按安全顺序插入规则表。" aria-label="放大查看：勾选需要补充的直连规则集后先在线校验条目数，再按安全顺序插入规则表。">
+      <img src="assets/screenshots/09-mainland-dialog.png" alt="中国大陆直连弹窗按域名直连、微信放行与大陆 IP 的安全顺序插入" width="1280" height="800" loading="lazy" decoding="async">
+      <span class="shot-zoom-pill" aria-hidden="true">放大</span>
+    </button>
+  </div>
+  <figcaption>勾选需要补充的直连规则集后先在线校验条目数，再按安全顺序插入规则表。</figcaption>
+</figure>
+      <ol data-beat="3">
+        <li>在「分流规则」右上角点击 <strong>中国大陆直连</strong>，勾选需要补齐的规则源并校验条目数后保存，系统会自动按「域名直连优先、微信在广告拦截之前、大陆 IP 段兜底」的安全顺序插入。</li>
+        <li>内置 <strong>腾讯域名抽查</strong> 会自动用当前规则模拟检测微信相关测试域名，若提示被 <code>REJECT</code> 规则误拦，可立即在广告拦截前补齐直连放行。</li>
+        <li>点击 <strong>匹配测试</strong> 输入任意域名、IP 或端口条件，实时查看命中的规则集名称、具体行内容与最终执行策略。</li>
+      </ol>
+    </section>
+    <nav class="doc-pagination" aria-label="章节翻页">
+      <a class="pager-link" href="health.html"><span>← 上一章</span><strong>健康测速</strong></a>
+      <a class="pager-link is-next" href="scripts.html"><span>下一章 →</span><strong>重写脚本</strong></a>
+    </nav>
+  </article>
+  <aside class="toc" aria-label="本页目录">
+    <h2>本页目录</h2>
+    <a href="#groups-and-order" class="is-active">策略组与导出顺序</a><a href="#rules-and-sources">规则集与兼容诊断</a><a href="#mainland-and-match">大陆直连与匹配测试</a>
+  </aside>
+</main>
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="brand" href="index.html">
+          <img src="assets/chillsail-nav.png" alt="" width="32" height="32">
+          <strong>闲帆 ChillSail</strong>
+        </a>
+        <p class="footer-tagline">NAS 私人多端订阅中枢</p>
+        <p class="footer-version">当前版本 0.4.72</p>
+      </div>
+      <div class="footer-col">
+        <h2>常用入口</h2>
+        <ul class="footer-links"><li><a href="quickstart.html">快速部署</a></li><li><a href="nodes.html">节点与测速</a></li><li><a href="rules.html">分流与重写</a></li><li><a href="clients.html">客户端订阅</a></li></ul>
+      </div>
+      <div class="footer-col footer-friends">
+        <h2>相关项目</h2>
+        <ul class="footer-links"><li><a href="https://bbong9.github.io/xiyue-wiki/" target="_blank" rel="noopener noreferrer"><strong>汐月</strong><span>多端自有曲库与有声书指南</span></a></li><li><a href="https://bbong9.github.io/LumaTrace/" target="_blank" rel="noopener noreferrer"><strong>汐痕</strong><span>跨端截图、标注、OCR 与录屏</span></a></li><li><a href="https://bbong9.github.io/cinechill-wiki/" target="_blank" rel="noopener noreferrer"><strong>CineChill</strong><span>家庭影音库自动化管理</span></a></li></ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>闲帆 ChillSail 使用指南</span>
+      <span>支持桌面、超宽屏与移动端浏览</span>
+    </div>
+  </div>
+</footer>
+<dialog class="drawer-dialog" id="nav-drawer" aria-label="全部章节目录">
+  <div class="dialog-head">
+    <strong>全部章节</strong>
+    <button type="button" class="dialog-close" data-close aria-label="关闭目录">×</button>
+  </div>
+  <nav class="drawer-body">
+    <section class="drawer-group">
+      <h3>入门部署</h3>
+      <a href="index.html">首页总览</a>
+      <a href="quickstart.html">快速部署</a>
+    </section>
+    <section class="drawer-group">
+      <h3>核心整理</h3>
+      <a href="nodes.html">节点来源</a>
+      <a href="health.html">健康测速</a>
+      <a href="rules.html">分流策略</a>
+      <a href="scripts.html">重写脚本</a>
+    </section>
+    <section class="drawer-group">
+      <h3>分发与运维</h3>
+      <a href="clients.html">客户端订阅</a>
+      <a href="security.html">证书与安全</a>
+      <a href="maintenance.html">配置与回滚</a>
+    </section>
+  </nav>
+</dialog>
+<dialog class="search-dialog" id="search-dialog" aria-label="搜索使用指南">
+  <div class="dialog-head">
+    <strong>站内搜索</strong>
+    <button type="button" class="dialog-close" data-close aria-label="关闭搜索">×</button>
+  </div>
+  <div class="search-bar">
+    <label class="sr-only" for="site-query">输入关键词搜索</label>
+    <input type="search" id="site-query" placeholder="搜 Compose、4388、节点测速、大陆直连、证书、Mihomo、Fake-IP…" autocomplete="off">
+  </div>
+  <div id="search-results" class="search-results" aria-live="polite"></div>
+</dialog>
+<dialog class="lightbox-dialog" id="lightbox" aria-label="高清截图放大预览">
+  <div class="lightbox-top">
+    <button type="button" class="dialog-close" data-close aria-label="关闭大图">×</button>
+  </div>
+  <figure class="lightbox-figure">
+    <figcaption class="lightbox-caption"></figcaption>
+  </figure>
+</dialog>
+</body>
+</html>

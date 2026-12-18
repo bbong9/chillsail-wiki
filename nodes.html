@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>导入与整理节点来源 | 闲帆 ChillSail 使用指南</title>
+  <meta name="description" content="汇总多条机场订阅或自建节点文本，按来源顺序去重、剔除广告伪节点、套用命名模板与家宽标记，并配置链式代理。">
+  <link rel="icon" type="image/png" href="assets/chillsail-32.png">
+  <link rel="stylesheet" href="assets/wiki.css">
+  <script>
+    try {
+      const t = localStorage.getItem('chillsail-wiki-theme');
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    } catch {}
+  </script>
+  <script defer src="assets/search-index.js"></script>
+  <script defer src="assets/site.js"></script>
+</head>
+<body data-page="doc">
+<a class="skip-link" href="#main">跳到正文</a>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html" aria-label="闲帆使用指南首页">
+      <img src="assets/chillsail-nav.png" alt="" width="32" height="32">
+      <strong>闲帆</strong>
+      <span>使用指南</span>
+    </a>
+    <nav class="top-nav" aria-label="主导航">
+      <a href="quickstart.html">快速部署</a>
+      <a href="clients.html">客户端订阅</a>
+      <button type="button" class="nav-guide-toggle is-active" aria-controls="nav-drawer" aria-expanded="false">全部指南</button>
+    </nav>
+    <div class="header-tools">
+      <button type="button" class="search-open" aria-label="搜索指南"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg><span class="search-label">搜索</span><kbd>⌘K</kbd></button>
+      <button type="button" class="icon-button theme-toggle" aria-label="切换深浅色"><span aria-hidden="true">◐</span></button>
+      <button type="button" class="icon-button menu-toggle" aria-label="打开全部章节目录" aria-controls="nav-drawer" aria-expanded="false"><span aria-hidden="true">☰</span></button>
+    </div>
+  </div>
+</header>
+<main id="main" class="doc-layout">
+  <aside class="doc-sidebar" aria-label="章节导航">
+    <section class="nav-group">
+        <h2>入门部署</h2>
+        <a href="index.html">首页总览</a>
+        <a href="quickstart.html">快速部署</a>
+      </section>
+      <section class="nav-group">
+        <h2>核心整理</h2>
+        <a href="nodes.html" aria-current="page">节点来源</a>
+        <a href="health.html">健康测速</a>
+        <a href="rules.html">分流策略</a>
+        <a href="scripts.html">重写脚本</a>
+      </section>
+      <section class="nav-group">
+        <h2>分发与运维</h2>
+        <a href="clients.html">客户端订阅</a>
+        <a href="security.html">证书与安全</a>
+        <a href="maintenance.html">配置与回滚</a>
+      </section>
+  </aside>
+  <article class="doc-main">
+    <header class="doc-heading">
+      <h1>导入与整理节点来源</h1>
+      <p class="doc-lead">汇总多条机场订阅或自建节点文本，按来源顺序去重、剔除广告伪节点、套用命名模板与家宽标记，并配置链式代理。</p>
+    </header>
+    <details class="mobile-toc">
+      <summary>本页目录 <span aria-hidden="true">+</span></summary>
+      <nav><a href="#import-sources">添加订阅源与顺序</a><a href="#filter-rename">筛选去重与改名</a><a href="#browser-and-chains">节点浏览与链式代理</a></nav>
+    </details>
+    
+    <section class="doc-section reveal-group" id="import-sources">
+      <h2 data-beat="2">添加订阅源与顺序</h2>
+      <p data-beat="3">在左侧导航进入 <strong>订阅源</strong>，点击右上角 <strong>添加订阅源</strong>，填入 HTTPS 订阅链接或直接粘贴节点文本（支持 Base64、单条 URI、Clash YAML 与 Surge 节点段落）。新建来源默认「跟随全局」更新周期（订阅节点默认每周更新），也可在编辑页单独覆盖为固定周期或「仅手动」。</p>
+      <figure class="shot-figure" data-beat="4">
+  <div class="window-shot">
+    <div class="window-bar">
+      <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="window-title">订阅源管理</span>
+    </div>
+    <button type="button" class="window-trigger" data-lightbox="assets/screenshots/03-sources.png" data-caption="列表集中展示来源排序手柄、节点总数、最近更新状态以及订阅自带的流量和到期时间。" aria-label="放大查看：列表集中展示来源排序手柄、节点总数、最近更新状态以及订阅自带的流量和到期时间。">
+      <img src="assets/screenshots/03-sources.png" alt="订阅源列表展示排序手柄、节点数、剩余流量与到期时间" width="1280" height="800" loading="lazy" decoding="async">
+      <span class="shot-zoom-pill" aria-hidden="true">放大</span>
+    </button>
+  </div>
+  <figcaption>列表集中展示来源排序手柄、节点总数、最近更新状态以及订阅自带的流量和到期时间。</figcaption>
+</figure>
+      <ul data-beat="3">
+        <li><strong>合并顺序（SourceOrder）</strong>：开启去重后，排在前面的订阅源中的重复节点会被优先保留，并决定自动编号顺位；拖动每条来源左侧手柄即可调整优先级。</li>
+        <li><strong>更新失败保护与具体提示（0.4.67+）</strong>：若某个订阅源拉取失败，系统会保留上一次成功获取的节点池，并明确提示域名解析失败、上游 HTTP 状态码或订阅格式错误等具体原因；<code>0.4.69</code> 起导入警告仅在导入时弹窗显示，关闭后不再占据订阅源列表。</li>
+        <li><strong>Hysteria 2 与 ECH 订阅兼容</strong>：支持 Hysteria 2（识别 <code>mport</code>/<code>ports</code> 范围、<code>upmbps</code>/<code>downmbps</code> 带宽参数及保留 SHA-256 证书指纹并移除跳过校验开关）、VLESS（空 <code>flow</code>、<code>alterId: 0</code>、<code>cipher: auto</code>）与带 ECH 的 VLESS/Trojan 节点（Surge 由服务端通过 <code>dig</code> 查询 HTTPS 记录提供静态 <code>ech-config</code>，Docker 镜像已内置 <code>dig</code>）。</li>
+        <li><strong>全局更新周期与单条覆盖</strong>：在「服务设置 → 全局更新周期」可统一配置「订阅节点」周期（默认每周更新）；各来源默认「跟随全局」，也可单条覆盖为固定周期或「仅手动」，修改全局设置不会覆盖已单独指定的来源。</li>
+        <li><strong>容量限制</strong>：单个订阅文本上限 2 MiB，全库最多管理 32 个订阅源、合计 5,000 个节点。</li>
+      </ul>
+    </section>
+
+    <section class="doc-section reveal-group" id="filter-rename">
+      <h2 data-beat="2">筛选去重与改名</h2>
+      <p data-beat="3">进入 <strong>节点处理 → 筛选与重命名</strong>，可以对所有合并后的节点做集中清洗与统一命名：</p>
+      <ul data-beat="3">
+        <li><strong>自动去重与清理广告</strong>：合并服务器、端口与协议参数完全一致的节点，并自动剔除包含「剩余、到期、官网、流量」等提示文本的伪节点。</li>
+        <li><strong>地区与关键词过滤</strong>：支持按地区多选过滤，或通过包含/排除关键词（逗号分隔）收窄节点范围；可配置需要剥离的冗余后缀（<code>strip</code>）与统一命名模板（<code>{name}</code>）。</li>
+        <li><strong>家宽标记与单节点改名</strong>：开启家宽识别会自动为住宅线路特征节点加上 <code>🏠</code> 标记；在节点列表中点击任意节点还可单独手动改名，手动名称优先于全局模板，且随时支持一键恢复自动命名。</li>
+      </ul>
+    </section>
+
+    <section class="doc-section reveal-group" id="browser-and-chains">
+      <h2 data-beat="2">节点浏览与链式代理</h2>
+      <figure class="shot-figure" data-beat="4">
+  <div class="window-shot">
+    <div class="window-bar">
+      <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="window-title">节点处理与延迟视图</span>
+    </div>
+    <button type="button" class="window-trigger" data-lightbox="assets/screenshots/05-nodes-health.png" data-caption="支持按名称、原始名称、地区、来源、协议与延迟快速排序筛选，并直接查看单节点延迟。" aria-label="放大查看：支持按名称、原始名称、地区、来源、协议与延迟快速排序筛选，并直接查看单节点延迟。">
+      <img src="assets/screenshots/05-nodes-health.png" alt="节点处理列表支持按名称、地区、来源、协议与延迟排序筛选" width="1280" height="800" loading="lazy" decoding="async">
+      <span class="shot-zoom-pill" aria-hidden="true">放大</span>
+    </button>
+  </div>
+  <figcaption>支持按名称、原始名称、地区、来源、协议与延迟快速排序筛选，并直接查看单节点延迟。</figcaption>
+</figure>
+      <p data-beat="3">当需要构建「国内中转入口 → 海外落地出口」的二次转发链路时，无需手写客户端配置：</p>
+      <ol data-beat="3">
+        <li>在 <strong>节点处理</strong> 右上角点击 <strong>链式代理</strong>。</li>
+        <li>分别选定 <strong>前置节点（入口）</strong> 与 <strong>落地节点（出口）</strong>，点击添加并保存。</li>
+        <li>如果为设备分配了「订阅组合」，请确认前置与落地节点都在该组合范围内，导出配置时会自动生成各客户端兼容的代理链语法。</li>
+      </ol>
+    </section>
+    <nav class="doc-pagination" aria-label="章节翻页">
+      <a class="pager-link" href="quickstart.html"><span>← 上一章</span><strong>快速部署</strong></a>
+      <a class="pager-link is-next" href="health.html"><span>下一章 →</span><strong>健康测速</strong></a>
+    </nav>
+  </article>
+  <aside class="toc" aria-label="本页目录">
+    <h2>本页目录</h2>
+    <a href="#import-sources" class="is-active">添加订阅源与顺序</a><a href="#filter-rename">筛选去重与改名</a><a href="#browser-and-chains">节点浏览与链式代理</a>
+  </aside>
+</main>
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="brand" href="index.html">
+          <img src="assets/chillsail-nav.png" alt="" width="32" height="32">
+          <strong>闲帆 ChillSail</strong>
+        </a>
+        <p class="footer-tagline">NAS 私人多端订阅中枢</p>
+        <p class="footer-version">当前版本 0.4.72</p>
+      </div>
+      <div class="footer-col">
+        <h2>常用入口</h2>
+        <ul class="footer-links"><li><a href="quickstart.html">快速部署</a></li><li><a href="nodes.html">节点与测速</a></li><li><a href="rules.html">分流与重写</a></li><li><a href="clients.html">客户端订阅</a></li></ul>
+      </div>
+      <div class="footer-col footer-friends">
+        <h2>相关项目</h2>
+        <ul class="footer-links"><li><a href="https://bbong9.github.io/xiyue-wiki/" target="_blank" rel="noopener noreferrer"><strong>汐月</strong><span>多端自有曲库与有声书指南</span></a></li><li><a href="https://bbong9.github.io/LumaTrace/" target="_blank" rel="noopener noreferrer"><strong>汐痕</strong><span>跨端截图、标注、OCR 与录屏</span></a></li><li><a href="https://bbong9.github.io/cinechill-wiki/" target="_blank" rel="noopener noreferrer"><strong>CineChill</strong><span>家庭影音库自动化管理</span></a></li></ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>闲帆 ChillSail 使用指南</span>
+      <span>支持桌面、超宽屏与移动端浏览</span>
+    </div>
+  </div>
+</footer>
+<dialog class="drawer-dialog" id="nav-drawer" aria-label="全部章节目录">
+  <div class="dialog-head">
+    <strong>全部章节</strong>
+    <button type="button" class="dialog-close" data-close aria-label="关闭目录">×</button>
+  </div>
+  <nav class="drawer-body">
+    <section class="drawer-group">
+      <h3>入门部署</h3>
+      <a href="index.html">首页总览</a>
+      <a href="quickstart.html">快速部署</a>
+    </section>
+    <section class="drawer-group">
+      <h3>核心整理</h3>
+      <a href="nodes.html">节点来源</a>
+      <a href="health.html">健康测速</a>
+      <a href="rules.html">分流策略</a>
+      <a href="scripts.html">重写脚本</a>
+    </section>
+    <section class="drawer-group">
+      <h3>分发与运维</h3>
+      <a href="clients.html">客户端订阅</a>
+      <a href="security.html">证书与安全</a>
+      <a href="maintenance.html">配置与回滚</a>
+    </section>
+  </nav>
+</dialog>
+<dialog class="search-dialog" id="search-dialog" aria-label="搜索使用指南">
+  <div class="dialog-head">
+    <strong>站内搜索</strong>
+    <button type="button" class="dialog-close" data-close aria-label="关闭搜索">×</button>
+  </div>
+  <div class="search-bar">
+    <label class="sr-only" for="site-query">输入关键词搜索</label>
+    <input type="search" id="site-query" placeholder="搜 Compose、4388、节点测速、大陆直连、证书、Mihomo、Fake-IP…" autocomplete="off">
+  </div>
+  <div id="search-results" class="search-results" aria-live="polite"></div>
+</dialog>
+<dialog class="lightbox-dialog" id="lightbox" aria-label="高清截图放大预览">
+  <div class="lightbox-top">
+    <button type="button" class="dialog-close" data-close aria-label="关闭大图">×</button>
+  </div>
+  <figure class="lightbox-figure">
+    <figcaption class="lightbox-caption"></figcaption>
+  </figure>
+</dialog>
+</body>
+</html>
